@@ -1,873 +1,365 @@
 <!DOCTYPE html>
 <html lang="id">
 <head>
-    <meta charset="UTF-8" />
-    <title>Editor Matematika Interaktif</title>
-    <meta name="viewport" content="width=device-width, initial-scale=1" />
+<meta charset="UTF-8" />
+<title>Editor Matematika Interaktif</title>
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<!-- Konfigurasi harus berada sebelum script pemuatan -->
+<script>
+window.MathJax = {
+  tex: {
+    inlineMath: [['$', '$'], ['\\(', '\\)']],
+    displayMath: [['$$', '$$'], ['\\[', '\\]']]
+  }
+};
+</script>
 
-    <!-- PERBAIKAN #1: Konfigurasi MathJax HARUS sebelum load script, dan hanya sekali -->
-    <script>
-    window.MathJax = {
-      tex: {
-        inlineMath: [['$', '$'], ['\\(', '\\)']],
-        displayMath: [['$$', '$$'], ['\\[', '\\]']]
-      }
-    };
-    </script>
-    <script async src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-mml-chtml.js"></script>
+<script defer
+        src="https://cdn.jsdelivr.net/npm/mathjax@4/tex-mml-chtml.js"
+        crossorigin="anonymous"></script>
 
     <!-- PERBAIKAN #9: polyfill.io dihapus (tidak aman & tidak diperlukan) -->
 
     <script defer src="https://unpkg.com/mathlive"></script>
 
-    <link rel="stylesheet" type="text/css" href="https://tikzjax.com/v1/fonts.css">
-    <script src="https://tikzjax.com/v1/tikzjax.js"></script>
-
     <!-- PERBAIKAN #16: embedded_sagecell.js dimuat SEKALI di head -->
     <script src="https://sagecell.sagemath.org/static/embedded_sagecell.js"></script>
 
     <!-- PERBAIKAN #3, #4, #5, #17: Satu deklarasi per cell, hapus duplikat -->
+    <!-- PERBAIKAN TAMBAHAN: dibungkus DOMContentLoaded agar aman jika elemen belum ada -->
     <script>
-    sagecell.makeSagecell({inputLocation: '#LinearSystemSolver', template: sagecell.templates.minimal, evalButtonText: 'Aktifkan'});
-    sagecell.makeSagecell({inputLocation: '#matriks', template: sagecell.templates.default, evalButtonText: '🔁 Jalankan', autoeval: false});
-    sagecell.makeSagecell({inputLocation: '#lucu3d', template: sagecell.templates.minimal, evalButtonText: '🔁 Aktifkan'});
-    sagecell.makeSagecell({inputLocation: '#sikloida', template: sagecell.templates.minimal, evalButtonText: '🔁 Aktifkan'});
-    sagecell.makeSagecell({inputLocation: '#nonlin', template: sagecell.templates.minimal, evalButtonText: '🔁 Aktifkan'});
-    sagecell.makeSagecell({inputLocation: '#vputar', template: sagecell.templates.default, evalButtonText: '🔁 Jalankan'});
-    sagecell.makeSagecell({inputLocation: 'div.compute', evalButtonText: '🔁 Evaluasi'});
+    document.addEventListener('DOMContentLoaded', function () {
+      if (typeof sagecell === 'undefined') return;
+      sagecell.makeSagecell({inputLocation: '#LinearSystemSolver', template: sagecell.templates.minimal, evalButtonText: 'Aktifkan'});
+      sagecell.makeSagecell({inputLocation: '#matriks', template: sagecell.templates.minimal, evalButtonText: '🔁 Jalankan', autoeval: false});
+      sagecell.makeSagecell({inputLocation: '#lucu3d', template: sagecell.templates.minimal, evalButtonText: '🔁 Aktifkan'});
+      sagecell.makeSagecell({inputLocation: '#sikloida', template: sagecell.templates.minimal, evalButtonText: '🔁 Aktifkan'});
+      sagecell.makeSagecell({inputLocation: '#nonlin', template: sagecell.templates.minimal, evalButtonText: '🔁 Aktifkan'});
+      sagecell.makeSagecell({inputLocation: '#vputar', template: sagecell.templates.default, evalButtonText: '🔁 Jalankan'});
+      sagecell.makeSagecell({inputLocation: 'div.compute', evalButtonText: '🔁 Evaluasi'});
+    });
     </script>
-
-    <style>
-        body {
-            font-family: sans-serif;
-            font-size: 22px;
-            background-color: #d7cbcf;
-            max-width: 990px;
-            margin: 0 0 0 155px;
-            padding: 20px;
-            line-height: 1.6;
-        }
-
-        /* PERBAIKAN #13: p default justify via CSS, bukan align attribute */
-        p { text-align: justify; margin-bottom: 10px; }
-
-        .note { font-size: 1.3rem; color: #333; background:#f7f7f7; padding:0.6rem; border-radius:8px; }
-
-        .judul-kolaborasi {
-          font-size: 24px;
-          background-color: #e0f7fa;
-          color: #003366;
-          padding: 10px;
-          border-radius: 5px;
-          cursor: pointer;
-          font-weight: bold;
-        }
-
-        h1, h2, h3 { color: #333; }
-        h1 { text-align: center; margin-bottom: 30px; }
-        section { margin-bottom: 25px; padding-bottom: 15px; border-bottom: 1px solid #eee; }
-        section:last-child { border-bottom: none; }
-        ul { list-style-type: disc; margin-left: 20px; margin-bottom: 10px; }
-        li { margin-bottom: 5px; }
-
-        .btn { padding: 8px 14px; margin: 5px 5px 10px 0; background: #007bff; color: white; border: none; border-radius: 5px; cursor: pointer; transition: background-color 0.3s ease; }
-        .btn:hover { background: #0056b3; }
-        .btn-small { font-size: 12px; padding: 4px 8px; margin-top: 4px; }
-        .btn-delete { background: #dc3545; margin-left: 10px; }
-        .btn-delete:hover { background: #c82333; }
-
-        .text-block, .mathlive-block, .sage-block { border: 1px solid #ddd; padding: 10px; border-radius: 8px; margin-bottom: 20px; background: #fefefe; position: relative; }
-        .block-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; }
-        .block-header span { font-weight: bold; }
-        textarea { width: 100%; height: 120px; font-size: 16px; margin: 5px 0; padding: 8px; border: 1px solid #ccc; border-radius: 6px; white-space: pre-wrap; }
-        .preview { background: #f0f0f0; border: 1px dashed #999; padding: 10px; min-height: 40px; margin-top: 5px; }
-        math-field { width: 100%; margin-top: 10px; background-color: white; color: black; border-radius: 6px; padding: 6px; font-size: 18px; }
-
-        .horizontal-menu {
-            display: flex;
-            flex-wrap: wrap;
-            justify-content: center;
-            align-items: center;
-            gap: 10px;
-            margin: 20px 0;
-            padding: 10px;
-            background-color: #f4f4f4;
-            border-radius: 8px;
-            border: 1px solid #ddd;
-        }
-
-        .horizontal-menu .btn {
-            display: inline-block;
-            margin: 0;
-            padding: 10px 15px;
-            background-color: #28a745;
-            color: white;
-            text-decoration: none;
-            border-radius: 5px;
-            font-size: 14px;
-        }
-
-        .horizontal-menu .btn:hover { background-color: #218838; }
-
-        .floating-info { position: fixed; bottom: 360px; left: 10px; background: rgba(74, 20, 140, 0.95); color: white; padding: 10px; border-radius: 12px; font-family: Arial, sans-serif; box-shadow: 0 4px 12px rgba(0,0,0,0.4); z-index: 9999; max-width: 130px; text-align: center; }
-        .floating-info h5 { margin: 0 0 4px 0; font-size: 17px; }
-        .counter-number { font-size: 24px; font-weight: bold; }
-        .time-display { font-size: 12px; margin-top: 6px; font-weight: bold; }
-
-        .marquee { width: 100%; overflow: hidden; white-space: nowrap; box-sizing: border-box; border-bottom: 2px solid #f42929; margin-bottom: 20px; font-family: 'Georgia', serif; font-size: 30px; }
-        .marquee span { display: inline-block; padding-left: 100%; animation: marquee 20s linear infinite; font-weight: bold; }
-        .marquee span .icon { color: #5ba1ec; }
-        .marquee span .text { background: linear-gradient(to right, #cc0404, #028d02); -webkit-background-clip: text; color: transparent; padding-left: 5px; }
-        @keyframes marquee { 0% { transform: translateX(0); } 100% { transform: translateX(-150%); } }
-
-        hr { border: none; height: 6px; background-color: #4e0202; margin: 20px 0; }
-        table { width: 100%; border-collapse: collapse; margin-top: 20px; }
-        th, td { border: 3px solid #444; padding: 8px 12px; text-align: left; }
-        th { background-color: #0056b3; color: white; }
-        tr:nth-child(even) td { background-color: #e0f7fa; }
-        tr:nth-child(odd) td { background-color: #f1f8e9; }
-        .definition, .property, .example { background-color: #e0f7fa; border-left: 4px solid #0056b3; padding: 15px; margin-bottom: 20px; border-radius: 5px; }
-        .proof-section { border-left: 3px solid #6a0dad; padding-left: 15px; margin-bottom: 15px; background-color: #bdf376; border-radius: 5px; }
-        .proof-section p:first-child { font-weight: bold; color: #3c058f; text-align: justify; }
-        .latex-math { display: block; text-align: center; font-size: 1.1em; margin: 15px 0; }
-
-        .docs-link { font-size: 14px; margin-left: 15px; color: #007bff; text-decoration: none; }
-        .docs-link:hover { text-decoration: underline; }
-
-        .tooltip { position: relative; cursor: help; }
-        .tooltip .tooltip-text { visibility: hidden; width: 250px; background-color: #0b0000; color: #f9f9f9; text-align: justify; border-radius: 6px; padding: 15px 10px 10px 10px; position: absolute; z-index: 1; bottom: 100%; left: 50%; transform: translateX(-50%); box-shadow: 0px 0px 10px rgba(0, 0, 0, 0.1); opacity: 0; transition: opacity 0.3s; font-size: 12px; line-height: 1.4; }
-        .tooltip:hover .tooltip-text { visibility: visible; opacity: 1; }
-        .close-btn { position: absolute; top: 5px; right: 8px; font-size: 18px; cursor: pointer; background: none; border: none; color: #f4e5e5; padding: 0; }
-
-        .card { background: linear-gradient(180deg, rgba(255,255,255,0.03), rgba(255,255,255,0)); border: 1px solid var(--line); border-radius: 18px; padding: 18px 18px 14px; box-shadow: 0 10px 30px rgba(0,0,0,.25); }
-    </style>
+<style>
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; }
+body { font-family: "Segoe UI", system-ui, -apple-system, sans-serif; font-size: 19px; background: #e8e2e6; color: #222; margin: 0; padding: 24px 32px 24px 300px; max-width: 1280px; line-height: 1.7; }
+p { text-align: justify; margin-bottom: 12px; }
+h1, h2, h3, h4 { color: #1a1a1a; line-height: 1.3; margin-top: 1.2em; }
+h1 { text-align: center; margin-bottom: 30px; }
+a { color: #0b5ed7; } a:hover { text-decoration: underline; }
+/* DAFTAR ISI */
+.toc { position: fixed; top: 20px; left: 16px; width: 250px; max-height: calc(100vh - 40px); overflow-y: auto; background: #fff; border: 1px solid #e6e0e3; border-radius: 14px; padding: 16px 16px 12px; box-shadow: 0 6px 20px rgba(0,0,0,.12); z-index: 9999; font-size: 15px; line-height: 1.45; }
+.toc h3 { margin: 0 0 10px 0; font-size: 17px; } .toc ol { margin: 0; padding-left: 20px; } .toc li { margin-bottom: 8px; } .toc a { text-decoration: none; } .toc a:hover { text-decoration: underline; } .toc .toc-note { margin-top: 12px; padding-top: 10px; border-top: 1px solid #eee; font-size: 13px; color: #555; }
+.marquee { width: 100%; overflow: hidden; white-space: nowrap; box-sizing: border-box; border-bottom: 2px solid #f42929; margin-bottom: 20px; font-family: 'Georgia', serif; font-size: 26px; background: #fff; border-radius: 8px; padding: 6px 0; }
+.marquee span { display: inline-block; padding-left: 100%; animation: marquee 22s linear infinite; font-weight: bold; }
+.marquee:hover span { animation-play-state: paused; }
+.marquee span .text { background: linear-gradient(to right, #cc0404, #028d02); -webkit-background-clip: text; background-clip: text; color: transparent; padding-left: 5px; }
+@keyframes marquee { 0% { transform: translateX(0); } 100% { transform: translateX(-150%); } }
+@media (prefers-reduced-motion: reduce) { .marquee span { animation: none; padding-left: 0; } }
+.container, .block { background: #fff; border-radius: 14px; padding: 22px 26px; margin-bottom: 24px; box-shadow: 0 3px 14px rgba(0,0,0,.07); border: 1px solid #e6e0e3; }
+.judul-kolaborasi { display: block; font-size: 21px; background: linear-gradient(135deg, #e0f7fa, #b2ebf2); color: #003366; padding: 12px 16px; border-radius: 10px; cursor: pointer; font-weight: 700; transition: background .2s ease, transform .1s ease; border: 1px solid #b2ebf2; }
+.judul-kolaborasi:hover { background: linear-gradient(135deg, #b2ebf2, #80deea); transform: translateY(-1px); }
+details[open] > .judul-kolaborasi { border-radius: 10px 10px 0 0; }
+.btn { padding: 9px 16px; margin: 5px 5px 10px 0; background: #007bff; color: #fff; border: none; border-radius: 6px; cursor: pointer; font-size: 15px; font-weight: 600; box-shadow: 0 2px 6px rgba(0,123,255,.25); }
+.btn:hover { background: #0056b3; transform: translateY(-1px); } .btn:active { transform: translateY(0); }
+.btn-small { font-size: 12px; padding: 4px 8px; margin-top: 4px; } .btn-delete { background: #dc3545; margin-left: 10px; } .btn-delete:hover { background: #c82333; }
+.horizontal-menu { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 10px; margin: 20px 0; padding: 14px; background: #f6f6f6; border-radius: 10px; border: 1px solid #e0e0e0; }
+.horizontal-menu .btn { margin: 0; padding: 10px 16px; background: #28a745; text-decoration: none; font-size: 14px; }
+.horizontal-menu .btn:hover { background: #218838; }
+.text-block, .mathlive-block, .sage-block { border: 1px solid #ddd; padding: 14px; border-radius: 10px; margin-bottom: 20px; background: #fefefe; position: relative; box-shadow: 0 2px 8px rgba(0,0,0,.05); }
+.block-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; } .block-header span { font-weight: 700; }
+textarea { width: 100%; height: 120px; font-size: 15px; margin: 6px 0; padding: 10px; border: 1px solid #ccc; border-radius: 8px; white-space: pre-wrap; font-family: "Fira Code", "Consolas", monospace; line-height: 1.5; background: #fafafa; }
+textarea:focus { outline: none; border-color: #007bff; box-shadow: 0 0 0 3px rgba(0,123,255,.15); background: #fff; }
+.preview { background: #f7f7f7; border: 1px dashed #bbb; padding: 12px; min-height: 40px; margin-top: 6px; border-radius: 8px; }
+math-field { display: block; width: 100%; min-height: 44px; margin-top: 10px; background: #fff; color: #000; border-radius: 8px; padding: 8px; font-size: 18px; border: 1px solid #ccc; cursor: text; }
+.note { font-size: 1.05rem; color: #333; background: #fff8e1; padding: 12px 16px; border-radius: 8px; border-left: 4px solid #ffb300; }
+hr { border: none; height: 3px; background: linear-gradient(to right, #4e0202, #b71c1c, #4e0202); margin: 28px 0; border-radius: 2px; }
+table { width: 100%; border-collapse: collapse; margin-top: 20px; font-size: .95em; border-radius: 8px; overflow: hidden; }
+th, td { border: 1px solid #999; padding: 10px 12px; text-align: left; } th { background: #0056b3; color: #fff; } tr:nth-child(even) td { background: #e0f7fa; } tr:nth-child(odd) td { background: #f1f8e9; }
+.definition, .property, .example { background: #e0f7fa; border-left: 4px solid #0056b3; padding: 15px; margin-bottom: 20px; border-radius: 6px; }
+.proof-section { border-left: 4px solid #6a0dad; padding: 12px 15px; margin-bottom: 15px; background: #bdf376; border-radius: 6px; }
+.latex-math { display: block; text-align: center; font-size: 1.1em; margin: 15px 0; }
+.docs-link { font-size: 14px; margin-left: 15px; color: #007bff; text-decoration: none; }
+.tooltip { position: relative; cursor: help; } .tooltip .tooltip-text { visibility: hidden; width: 250px; background: #0b0000; color: #f9f9f9; text-align: justify; border-radius: 8px; padding: 15px 10px 10px; position: absolute; z-index: 1; bottom: 100%; left: 50%; transform: translateX(-50%); opacity: 0; transition: opacity .3s; font-size: 12px; line-height: 1.4; } .tooltip:hover .tooltip-text { visibility: visible; opacity: 1; }
+.close-btn { position: absolute; top: 5px; right: 8px; font-size: 18px; cursor: pointer; background: none; border: none; color: #f4e5e5; padding: 0; }
+.card { background: linear-gradient(180deg, rgba(255,255,255,.03), rgba(255,255,255,0)); border: 1px solid #ddd; border-radius: 18px; padding: 18px 18px 14px; box-shadow: 0 10px 30px rgba(0,0,0,.12); }
+.highlight { background: #fff8e1; border-left: 4px solid #ffb300; padding: 12px 16px; border-radius: 6px; display: block; }
+@media (max-width: 900px) { body { padding: 16px; font-size: 18px; max-width: 100%; } .toc { position: static; width: auto; max-height: none; margin-bottom: 16px; } .container, .block { padding: 16px 18px; } .marquee { font-size: 20px; } }
+@media (max-width: 480px) { body { font-size: 16px; padding: 10px; } .horizontal-menu { flex-direction: column; align-items: stretch; } .horizontal-menu .btn { width: 100%; text-align: center; } .marquee { font-size: 16px; } textarea { height: 100px; font-size: 14px; } }
+</style>
 </head>
 <body>
+<nav class="toc" aria-label="Daftar Isi">
+<h3>📑 Daftar Isi</h3>
+<ol>
+<li><a href="#abstrak">Abstrak</a></li>
+<li><a href="#kesatuan">0. Satu Kesatuan Yang Tak-terpisahkan</a></li>
+<li><a href="#pendahuluan">1. Pendahuluan</a></li>
+<li><a href="#panduan">2. Panduan Penggunaan</a></li>
+<li><a href="#menu-utama">3. Menu Utama: Membuat Blok Baru</a></li>
+<li><a href="#jenis-blok">4. Mengenal Berbagai Jenis Blok</a></li>
+<li><a href="#keterkaitan">5. Bagaimana Semua Ini Saling Terkait</a></li>
+<li><a href="#lembar-kerja">6. Lembar Kerja Mahasiswa</a></li>
+<li><a href="#contoh-interaktif">7. Contoh-contoh Interaktif</a></li>
+<li><a href="#catatan">7. Catatan: Implementasi</a></li>
+</ol>
+<div class="toc-note"><a href="https://sites.google.com/view/rumahmath/home" target="_blank">🏠 Rumah Matematika</a></div>
+</nav>
 
-<div class="floating-info">
-    <h5>🌍Pengunjung:</h5>
-    <div class="counter-number" id="visitor-count">0</div>
-    <div class="time-display" id="time-now">Memuat waktu...</div>
-</div>
+<div class="marquee"><span>📄 Editor \(\pmb{\LaTeX}\) / Markdown Dinamis + 💻 SageMath Cell Interaktif + ✍ MathLive Editor</span></div>
+<h2><b>Pengembangan Antarmuka Editor Matematika Dinamis Berbasis HTML sebagai Laboratorium Virtual</b></h2>
+<p style="font-size:20px;">(This work is grounded in <b>collaboration</b> and <b>discussion</b> with <b>ChatGPT, Deep Seek</b>, <b>Google-Gemini</b>, <b>Meta AI</b> and <b>Claude</b>.)</p>
 
-<script>
-    let count = localStorage.getItem("visitorCount");
-    if (count === null) { count = 0; }
-    count++;
-    localStorage.setItem("visitorCount", count);
-    document.getElementById("visitor-count").innerText = count;
-
-    function updateTime() {
-        const now = new Date();
-        const hari = ["Minggu","Senin","Selasa","Rabu","Kamis","Jumat","Sabtu"];
-        const bulan = ["Januari","Februari","Maret","April","Mei","Juni","Juli","Agustus","September","Oktober","November","Desember"];
-        const teks = `${hari[now.getDay()]}, ${now.getDate()} ${bulan[now.getMonth()]} ${now.getFullYear()} ` +
-            `${String(now.getHours()).padStart(2,'0')}:${String(now.getMinutes()).padStart(2,'0')}:${String(now.getSeconds()).padStart(2,'0')}`;
-        document.getElementById("time-now").innerText = teks;
-    }
-    updateTime();
-    setInterval(updateTime, 1000);
-</script>
-
-<div class="floating-image" style="position: fixed; bottom: 230px; left: 10px; z-index: 9999;">
-  <a href="https://sites.google.com/view/rumahmath/home" target="_blank">
-    <img src="https://i.imgur.com/ycBaXip.jpeg" alt="Rumah Matematika"
-         style="width: 150px; border-radius: 13px; box-shadow: 0 4px 13px rgba(0,0,0,0.3);">
-  </a>
-</div>
-
-<div class="marquee"><span>📄 Editor LaTeX / Markdown Dinamis + 💻 SageMath Cell Interaktif + ✍️ MathLive Editor</span></div>
-
-<h2><b>Pengembangan Antarmuka Editor Matematika Dinamis Berbasis HTML</b></h2>
-<p style="font-size:20px;">
-(This work is grounded in <b>collaboration</b> and <b>discussion</b> with <b>ChatGPT, Deep Seek</b> and <b>Google-Gemini</b>)
-</p>
-
-<div class="block">
-    <h2>Abstrak</h2>
-    <p style="font-size: 18px;">
-        Penggunaan teknologi web untuk pembelajaran matematika interaktif semakin relevan dalam era digital. Artikel ini membahas perancangan dan implementasi antarmuka berbasis <b>HTML</b> yang memungkinkan pengguna untuk menuliskan, merender, dan mengevaluasi ekspresi matematika secara dinamis. Sistem ini mengintegrasikan tiga komponen utama: <b>\(\LaTeX\) editor</b> dengan pratinjau langsung, <b>MathLive</b> sebagai editor ekspresi matematis berbasis <b>WYSIWYG</b>, serta <b>SageMath Cell</b> sebagai lingkungan komputasi simbolik. Semua komponen dirancang dalam satu dokumen HTML responsif, tata letak fleksibel, dan penambahan elemen secara dinamis. Hal ini tentunya sangat mendukung untuk proses pembelajaran matematika secara interaktif yang tidak hanya mengeksplorasi kemampuan teoritis saja, tetapi dapat mewujudkan menjadi satu kesatuan yang tak-terpisah: <b>teori, aplikasi (real problem) dan komputasi</b>. Tentunya, ini adalah wujud nyata dari suatu <b>Laboratorium Matematika Interaktif Dinamis gratis (murah) yang hanya membutuhkan akses internet</b>. Selain aspek teknis, pendekatan ini sejalan dengan paradigma pembelajaran matematika modern yang menekankan keterpaduan antara tiga aspek fundamental: <b>konseptual-teoritis, aplikatif-konstekstual, dan komputasional</b>. Implementasi seperti ini sangat relevan, khususnya untuk pembelajaran topik-topik seperti: <b>manipulasi simbolik, evaluasi ekspresi matematis, visualisasi grafik fungsi, serta eksplorasi numerik dan simbolik</b> pada sistem persamaan linear maupun non-linear secara langsung di peramban (browser).
-    </p>
-    <div style="text-align: right;">
-        <p><b>
-        <span style="text-align: right; display: block;">قَالُوا۟ سُبْحَـٰنَكَ لَا عِلْمَ لَنَآ إِلَّا مَا عَلَّمْتَنَآ ۖ إِنَّكَ أَنتَ ٱلْعَلِيمُ ٱلْحَكِيمُ
-        <br>
-        Surat Al-Baqarah (2:32)
-        </span>
-        </b>
-        </p>
-    </div>
-    <hr>
-    <p>
-    <b>Catatan:</b> Sebagian besar materi yang disajikan hasil kerjasama penulis dengan <b>berdiskusi</b> mennggunakan "<b>ChatGPT</b>", "<b>DeepSeek</b>" dan "<b>Google-Gemini</b>" serta pemanfaatan "<b>komputasi awan</b>" sehingga tercipta dan tersajinya "<b>laboratorium virtual Matematika berbasis web</b>" ini.
-    </p>
-    <hr>
-
-    <h3><a href="https://www.youtube.com/watch?v=loGUCC4XG98" target="blank"><b>Matematika Bahasa Alam Semesta</b></a></h3>
-       <p>
-        Seperti bintang yang berbisik lewat cahaya, dan planet yang menari dalam irama tak kasatmata,
-        matematika hadir sebagai bahasa sunyi yang menyatukan keindahan semesta.
-        Ia bukan sekadar hitungan, melainkan puisi yang ditulis dalam angka -
-        menyingkap rahasia alam, dari butiran debu hingga galaksi tak bertepi.
-      </p>
-    <hr>
-
-    <h3><a href="https://www.youtube.com/watch?v=On_ymad-nPw" target="blank"><b>Kekuatan Matematika</b></a></h3>
-      <p>
-        Di balik simbol dan rumus yang tegas bersemayam daya yang mampu mengguncang dunia.
-        Setiap persamaan adalah pedang, setiap teori adalah jembatan, dan setiap matriks tersusun rapi - elegan -
-        menjadi bukti bahwa matematika adalah kekuatan yang tak sekadar menjelaskan, tetapi juga mencipta dan mengubah.
-        "Semua tersusun rapi, elegan - sebuah argumen yang menenun dunia menjadi mungkin."
-      </p>
+<div class="block" id="abstrak">
+<h2>Abstrak</h2>
+<p style="font-size:18px;">Penggunaan teknologi web untuk pembelajaran matematika interaktif semakin relevan pada era digital. 
+Artikel ini menyajikan perancangan dan implementasi antarmuka berbasis <b>HTML</b> yang memungkinkan pengguna menuliskan, merender, 
+dan mengevaluasi ekspresi matematika secara dinamis. Sistem tersebut mengintegrasikan tiga komponen utama: <b>editor \(\pmb{\LaTeX}\)</b> 
+dengan pratinjau langsung, <b>MathLive</b> sebagai penyunting ekspresi matematis berbasis <b>WYSIWYG</b>, serta <b>SageMath Cell</b> 
+sebagai lingkungan komputasi simbolik. Semua komponen dirancang dalam satu dokumen HTML yang responsif, memiliki tata letak fleksibel, 
+dan memungkinkan penambahan elemen secara dinamis. Sistem ini mendukung pembelajaran matematika interaktif yang tidak hanya menekankan 
+kemampuan teoritis, tetapi juga memadukan tiga aspek dalam satu kesatuan yang tidak terpisahkan: <b>teori, aplikasi (real problem), 
+dan komputasi</b>. Dengan demikian, sistem ini dapat dipandang sebagai wujud <b>Laboratorium Matematika Interaktif Dinamis yang murah karena 
+hanya membutuhkan akses internet</b>. Selain aspek teknis, pendekatan ini sejalan dengan paradigma pembelajaran matematika modern yang 
+menekankan keterpaduan tiga aspek fundamental: <b>konseptual-teoritis, aplikatif-kontekstual, dan komputasional</b>. Implementasi tersebut 
+sangat relevan, khususnya untuk pembelajaran topik-topik seperti <b>manipulasi simbolik, evaluasi ekspresi matematis, visualisasi grafik fungsi, 
+serta eksplorasi numerik dan simbolik</b> pada sistem persamaan linear maupun nonlinear secara langsung melalui peramban (<i>browser</i>).</p>
+<div style="text-align:right;"><p><b><span style="text-align:right;display:block;">قَالُوا۟ سُبْحَـٰنَكَ لَا عِلْمَ لَنَآ إِلَّا مَا عَلَّمْتَنَآ ۖ إِنَّكَ أَنتَ ٱلْعَلِيمُ ٱلْحَكِيمُ<br>Surat Al-Baqarah (2:32)</span></b></p></div>
+<hr>
+<p><b>Catatan:</b> Sebagian besar materi yang disajikan hasil kerjasama penulis dengan <b>berdiskusi</b> menggunakan "<b>ChatGPT</b>", "<b>DeepSeek</b>", "<b>Google-Gemini</b>", "<b>Meta AI</b>" dan "<b>Claude</b>" serta pemanfaatan "<b>komputasi awan</b>" sehingga tercipta dan tersajinya "<b>laboratorium virtual Matematika berbasis web</b>" ini.</p>
+<hr>
+<h3><a href="https://www.youtube.com/watch?v=loGUCC4XG98" target="blank"><b>Matematika Bahasa Alam Semesta</b></a></h3>
+<p>Seperti bintang yang berbisik lewat cahaya, dan planet yang menari dalam irama tak kasatmata, matematika hadir sebagai bahasa sunyi yang menyatukan keindahan semesta. Ia bukan sekadar hitungan, melainkan puisi yang ditulis dalam angka - menyingkap rahasia alam, dari butiran debu hingga galaksi tak bertepi.</p>
+<hr>
+<h3><a href="https://www.youtube.com/watch?v=On_ymad-nPw" target="blank"><b>Kekuatan Matematika</b></a></h3>
+<p>Di balik simbol dan rumus yang tegas bersemayam daya yang mampu mengguncang dunia. Setiap persamaan adalah pedang, setiap teori adalah jembatan, dan setiap matriks tersusun rapi - elegan - menjadi bukti bahwa matematika adalah kekuatan yang tak sekadar menjelaskan, tetapi juga mencipta dan mengubah. "Semua tersusun rapi, elegan - sebuah argumen yang menenun dunia menjadi mungkin."</p>
 </div>
 <hr>
 
-<div class="container">
-    <h2><b>0. Satu Kesatuan Yang Tak-terpisahkan</b></h2>
-    <hr>
-
-    <section>
-    <details>
-       <summary class="judul-kolaborasi">
-       ✨ <b>Lingkaran Segitiga Matematika sebagai Fondasi Baru Literasi Digital dan Etika AI</b>
-      </summary>
-
-     <br>
-     <div style="text-align: center;">
-       <img src="https://raw.githubusercontent.com/Subiono2021/Gambar/main/SegitigaMathB.png"
-        alt="Segitiga Math" width="200">
-       <p style="font-size:18px; text-align:center;" >
-        Gambar: "<b>Segitiga Matematika sebagai Fondasi Baru Literasi Digital dan Etika AI</b>"
-       </p>
-     </div>
-     <p>
-        Gambar menunjukkan bahwa diagram "<b>Lingkaran Segitiga Matematika</b>" merupakan makna atau definisi dari matematika.
-        Yaitu, "<b>matematika adalah teori, aplikasi dan komputasi yang menjadi satu kesatuan tak-terpisahkan</b>".
-     </p>
-
-     <h3><b> 1. Pendahuluan</b></h3>
-     <p>
-    Matematika sering didefinisikan dengan berbagai cara: sebagai studi pola dan struktur, bahasa universal ilmu pengetahuan,
-    atau sistem deduksi logis. Namun, definisi-definisi tersebut cenderung hanya menekankan salah satu aspeknya.
-    Gagasan <b>Lingkaran Segitiga Matematika</b> menawarkan definisi ringkas, padat, visual, dan menyeluruh, yang memandang
-    matematika sebagai kesatuan tiga unsur yang saling terkait: <b>Teori</b>, <b>Aplikasi</b>, dan <b>Komputasi</b>.
-    </p>
-
-<p>
-    Seperti halnya teori, aplikasi, dan komputasi yang tak-terpisahkan dalam matematika,
-    literasi digital dan etika AI juga merupakan satu kesatuan integral dalam kehidupan modern.
-    <b>Literasi digital</b> memberikan kemampuan memahami, menganalisis, dan memanfaatkan teknologi informasi.
-    Literasi digital adalah kemampuan untuk memahami, menggunakan, dan mengelola teknologi digital secara bijak,
-    kritis, dan bertanggung jawab. Tidak hanya soal keterampilan teknis mengoperasikan perangkat dan aplikasi,
-    tetapi juga mencakup kemampuan menilai kredibilitas informasi, melindungi privasi dan keamanan data, serta
-    berkomunikasi secara etis di ruang digital. Dalam konteks perkembangan AI dan etika digital, literasi digital
-    membantu individu menyadari dampak penggunaan teknologi terhadap kehidupan sosial, budaya, ekonomi, dan moral.
-    Orang yang literat digital mampu memilah informasi, menghindari hoaks, menjaga jejak digital, serta memanfaatkan
-    teknologi untuk hal-hal yang produktif, kreatif, dan bermanfaat bagi masyarakat.
-    Sedangkan <b>etika AI</b> memastikan bahwa pemanfaatan teknologi tersebut tidak keluar dari nilai-nilai kemanusiaan,
-    keadilan, dan tanggung jawab sosial. Literasi digital tanpa etika AI dapat menimbulkan disinformasi, manipulasi,
-    bahkan dehumanisasi; sebaliknya, etika AI tanpa literasi digital tidak mungkin dipahami apalagi diterapkan
-    secara efektif.
-</p>
-
-<p>
-    Dalam konteks inilah, <b>Lingkaran Segitiga Matematika</b> dapat dijadikan <i>fondasi epistemologis</i> baru:
-    teori merepresentasikan prinsip dasar dan nilai, aplikasi mencerminkan penerapan teknologi digital di masyarakat,
-    dan komputasi menjadi sarana utama pengolahan data serta pengembangan AI.
-    Dengan cara pandang ini, literasi digital dan etika AI tidak diposisikan sebagai dua disiplin yang terpisah,
-    tetapi sebagai kelanjutan logis dari tradisi keilmuan matematika yang telah bertransformasi di era digital.
-</p>
-
-     <hr>
-     <h3><b> 2. Konsep Lingkaran Segitiga Matematika </b></h3>
-     <ol>
-       <li> <b>Teori</b> - Kerangka konseptual yang dibangun melalui logika dan pembuktian.</li>
-       <li> <b>Aplikasi</b> - Penghubung antara konsep dan realitas, menjawab kebutuhan praktis manusia.</li>
-       <li> <b>Komputasi</b> - Sarana modern untuk mengeksplorasi, menguji, dan mengimplementasikan teori secara efektif.</li>
-     </ol>
-
-     <h4><b> 2.1 Hubungan Timbal Balik </b></h4>
-     <ul>
-      <li>Tidak ada hierarki antara ketiga unsur tersebut; mereka setara dan saling memperkaya.</li>
-      <li>Teori memicu lahirnya aplikasi; aplikasi memunculkan kebutuhan teori baru; komputasi mempercepat
-          dan memperluas keduanya melalui algoritma-algoritma yang terbentuk.</li>
-     </ul>
-
-     <h4><b> 2.2 Dimensi Kontemporer </b></h4>
-<p>
-   Dalam era digital, <b>Lingkaran Segitiga Matematika</b> tidak hanya relevan secara teoretis,
-   tetapi juga menjadi fondasi dalam memahami literasi digital dan etika kecerdasan buatan (AI).
-   <b>Teori</b> menyediakan prinsip dasar dan kerangka berpikir kritis untuk menilai teknologi digital.
-   <b>Aplikasi</b> memungkinkan matematika terwujud dalam bentuk perangkat lunak, big data, hingga sistem AI yang digunakan masyarakat.
-   <b>Komputasi</b> menghadirkan kekuatan pemrosesan algoritmik, yang menjadi inti pembelajaran mesin dan kecerdasan buatan modern.
-</p>
-<p>
-   Hubungan timbal balik ini semakin nyata ketika dikaitkan dengan literasi digital dan etika AI:
-   literasi digital menuntut pemahaman <i>teori</i> informasi, keterampilan dalam <i>aplikasi</i> teknologi,
-   serta kecakapan memanfaatkan <i>komputasi</i>. Sementara itu, etika AI hadir sebagai <b>penyeimbang normatif</b>,
-   memastikan teori tidak lepas dari nilai kemanusiaan, aplikasi tidak menyimpang dari tujuan sosial,
-   dan komputasi tidak digunakan secara manipulatif.
-</p>
-
-     <hr>
-
-     <h3><b> 3. Landasan Historis </b></h3>
-     <p>
-       Sepanjang sejarah, <b>tidak ada teori matematika yang lahir tanpa asal-usul</b>. Setiap teori:
-     </p>
-     <ul>
-      <li>Berakar pada kebutuhan praktis (pengukuran, perdagangan, astronomi, arsitektur, navigasi).</li>
-      <li>Atau berasal dari pengembangan internal matematika yang akarnya tetap berhubungan dengan realitas sebelumnya.</li>
-     </ul>
-     <p>
-        Bahkan teori yang tampak murni abstrak, seperti teori grup atau geometri non-Euclid, lahir dari masalah konkret
-        pada masanya. Fakta ini menguatkan bahwa matematika memang membentuk satu ekosistem utuh antara teori, aplikasi,
-        dan metode perhitungannya.
-     </p>
-     <p>
-   Jika ditarik ke masa kini, pola historis tersebut tetap berulang:
-   kebutuhan praktis melahirkan teori baru, lalu teori tersebut mendorong inovasi teknologi.
-   Misalnya, kalkulus yang lahir dari persoalan astronomi dan fisika klasik kini menjadi dasar
-   dalam <i>machine learning</i> dan analisis data besar. Teori probabilitas yang dahulu berkembang
-   untuk perjudian dan asuransi, kini menjadi landasan dalam algoritma kecerdasan buatan.
-</p>
-<p>
-   Dengan demikian, <b>literasi digital</b> dapat dipandang sebagai kelanjutan dari kemampuan manusia
-   menggunakan matematika untuk memahami dan menguasai teknologi baru. Sementara itu,
-   <b>etika AI</b> hadir sebagai refleksi modern dari tradisi filosofis matematika:
-   memastikan bahwa perkembangan teori, aplikasi, dan komputasi tidak sekadar memenuhi ambisi teknis,
-   melainkan tetap berpijak pada nilai-nilai kemanusiaan.
-   Sejarah matematika dengan jelas menunjukkan bahwa ilmu ini selalu berhubungan dengan realitas sosial,
-   dan pada era digital, realitas itu mencakup tanggung jawab etis dalam penggunaan teknologi.
-</p>
-     <hr>
-
-     <h3><b> 4. Dimensi Filosofis </b></h3>
-     <p>
-       Lingkaran Segitiga Matematika juga selaras dengan tiga kerangka filsafat ilmu:
-     </p>
-     <ol>
-      <li> <b>Etimologi</b> - Kata "matematika" berasal dari Yunani <i>mathēmatikḗ</i>, yang berarti "ilmu pengetahuan"
-           atau "pembelajaran". Segitiga ini menghidupkan kembali makna menyeluruh tersebut.
-      </li>
-      <li> <b>Ontologi</b> - Menjawab pertanyaan: Apa hakikat keberadaan matematika dalam lingkaran segitiga matematika ini?
-         <ul>
-             <li> Menegaskan bahwa matematika bukan hanya kumpulan simbol atau aturan formal, melainkan memiliki eksistensi
-                  sebagai struktur realitas yang mendasari fenomena alam, pikiran, dan teknologi.
-             </li>
-             <li> Dalam lingkaran segitiga matematika, Ontologi memposisikan matematika sebagai sesuatu yang hadir
-                  sekaligus di dunia ide (abstraksi) dan dunia nyata (aplikasi).
-             </li>
-             <li> Ontologi menjamin kesatuan: segitiga (struktur dasar matematika) yang membentuk lingkaran
-                  (keseluruhan kehidupan dan pengetahuan).
-             </li>
-         </ul>
-      </li>
-      <li> <b>Epistemologi</b> - Menjawab pertanyaan: <b>Bagaimana pengetahuan matematika diperoleh?</b>
-         <ul>
-           <li>Teori → deduksi logis. </li>
-           <li>Aplikasi → validasi di dunia nyata.</li>
-           <li>Komputasi → eksplorasi dan verifikasi modern.</li>
-         </ul>
-      </li>
-      <li> <b>Aksiologi</b> - Menjawab pertanyaan: <b>Untuk apa matematika digunakan?</b>
-           <ul>
-              <li>Menegaskan nilai guna matematika bagi kehidupan manusia, bukan hanya untuk kepuasan intelektual.</li>
-           </ul>
-      </li>
-     </ol>
-     <p>
-         Empat kerangka filsafat ini dapat dipahami sebagai lingkar luar yang
-         menyelubungi Segitiga Matematika. <b>Etimologi</b> mengingatkan bahwa sejak awal
-         matematika dimaknai sebagai "ilmu pengetahuan secara menyeluruh", bukan sekadar hitungan.
-         <b>Epistemologi</b> menegaskan bahwa matematika bukan hanya hasil abstraksi semata,
-         melainkan diperoleh dari kombinasi logika, pengalaman nyata, dan eksplorasi komputasi modern.
-         <b>Ontologi</b> menegaskan hakikat keberadaan matematika sebagai struktur yang nyata dalam alam,
-         abstrak dalam pikiran, dan menyatu dalam kehidupan, sehingga menjadi dasar bagi pengetahuan dan penerapan.
-         <b>Aksiologi</b> memastikan bahwa keberadaan matematika tidak berhenti pada kepuasan intelektual,
-         melainkan memberi manfaat nyata, baik untuk ilmu, teknologi, maupun kesejahteraan manusia.
-      </p>
-
-      <p>
-         Dalam konteks abad digital, filosofi ini menemukan bentuk barunya.
-         <b>Etimologi</b> dapat dipandang sebagai dasar literasi digital, karena memahami "ilmu pengetahuan"
-         kini mencakup kemampuan membaca, menulis, dan berpikir kritis di ruang digital.
-         <b>Ontologi</b> menegaskan hakikat keberadaan data, informasi, dan realitas virtual,
-         yaitu bagaimana entitas digital (seperti algoritma, basis data, atau ruang siber)
-         dipahami sebagai bagian dari struktur pengetahuan dan kehidupan manusia.
-         <b>Epistemologi</b> berhubungan erat dengan proses pembelajaran mesin dan kecerdasan buatan,
-         yang meniru cara manusia memperoleh pengetahuan melalui data, deduksi, dan verifikasi.
-         <b>Aksiologi</b> menjadi landasan <b>etika AI</b>, yaitu bagaimana teknologi berbasis matematika dan komputasi
-         digunakan dengan tanggung jawab moral, keadilan, dan kemanusiaan.
-      </p>
-
-      <p>
-         Dengan demikian, dimensi filosofis Lingkaran Segitiga Matematika tidak hanya relevan untuk
-         memahami matematika secara klasik, tetapi juga menjadi peta konseptual bagi mahasiswa dan peneliti
-         dalam menghadapi tantangan literasi digital dan etika AI di era transformasi teknologi.
-      </p>
-
-      <!-- PERBAIKAN #2: tag <h4></4> diperbaiki menjadi <h4> -->
-      <h4>Contoh-contoh Real</h4>
-      <div>
-          <b>Contoh 1: Chatbot Pendidikan</b>
-          <ul>
-             <li> <b>Ontologi</b>: Pertanyaan mahasiswa (sebagai real problem komunikasi).</li>
-             <li> <b>Epistemologi</b>: AI mengakses basis data pengetahuan dan memberikan jawaban.</li>
-             <li> <b>Aksiologi</b>: Jawaban AI harus akurat, jelas, dan tidak menyesatkan; nilai pendidikan
-                   lebih diutamakan daripada sekadar efisiensi teknis.
-             </li>
-          </ul>
-          <b> Contoh 2: Sistem Rekomendasi (YouTube, TikTok)</b>
-          <ul>
-             <li> <b>Ontologi</b>: Data perilaku pengguna (klik, waktu tonton).</li>
-             <li> <b>Epistemologi</b>: Algoritma machine learning yang membangun profil pengguna.</li>
-             <li> <b>Aksiologi</b>: Apakah sistem diarahkan untuk meningkatkan <i>engagement</i> semata, atau
-                   juga memperhatikan kesehatan mental pengguna dengan menghindari konten adiktif?
-             </li>
-          </ul>
-          <b>Contoh 3: Penggunaan Deepfake</b>
-          <ul>
-             <li><b>Ontologi</b>: Representasi visual (gambar/video hasil generasi AI).</li>
-             <li><b>Epistemologi</b>: Teknologi GAN (Generative Adversarial Networks).</li>
-             <li><b>Aksiologi</b>: Etika penggunaan, apakah untuk seni/hiburan, atau penyebaran hoaks dan
-                  manipulasi politik?
-             </li>
-          </ul>
-      </div>
-     <hr>
-
-     <h3><b> 5. Misi dan Manfaat </b></h3>
-     <p>
-       Lingkaran Segitiga Matematika adalah <b>peta jalan</b> untuk mempelajari, mengajarkan, dan mengembangkan matematika.
-       Dengan memandang matematika sebagai kesatuan dinamis, siapa pun dapat:
-     </p>
-     <ul>
-      <li> Memahami hubungan antara abstraksi dan kenyataan.</li>
-      <li> Mengalirkan ilmu untuk memecahkan masalah nyata.</li>
-      <li>Mendedikasikan pengetahuan demi kemajuan dan kesejahteraan bersama.</li>
-     </ul>
-     <hr>
-
-     <h3><b> 6. Visualisasi </b></h3>
-     <p>
-        Diagram filosofis Lingkaran Segitiga Matematika dapat digambarkan sebagai segitiga sama sisi berisi <b>Teori</b>,
-        <b>Aplikasi</b>, dan <b>Komputasi</b>, dilingkari oleh lapisan luar berisi <b>Ontologi</b>, <b>Epistemologi</b>,
-        dan <b>Aksiologi</b>. Hubungan antar titik segitiga digambarkan dengan panah dua arah, menandakan hubungan
-        timbal balik dan kedudukan yang setara.
-     </p>
-     <hr>
-
-     <h3><b> 7. Penutup </b></h3>
-     <p>
-         Lingkaran Segitiga Matematika bukan sekadar klasifikasi bidang, melainkan <b>cara pandang utuh</b> terhadap
-         matematika di abad modern. Ia memadukan kekuatan tradisi ilmiah dengan relevansi praktis dan teknologi, menawarkan
-         jalan kemudahan dan kemanfaatan bagi mereka yang mendedikasikan ilmunya untuk orang lain.
-     </p>
-     <p>
-         Konsep "Lingkaran Segitiga Matematika" menawarkan paradigma baru dalam memahami keterkaitan antara filsafat,
-         matematika, literasi digital, dan etika AI. Dengan pendekatan ini, mahasiswa dapat membangun kerangka berpikir
-         yang holistik, kritis, dan bertanggung jawab, sehingga teknologi digital dan AI benar-benar menjadi sarana untuk
-         menyelesaikan real problem dunia nyata secara beretika.
-     </p>
-   </details>
-   </section>
+<div class="container" id="kesatuan">
+<h2><b>0. Satu Kesatuan Yang Tak-terpisahkan</b></h2><hr>
+<section><details><summary class="judul-kolaborasi">✨ <b>Lingkaran Segitiga Matematika sebagai Fondasi Baru Literasi Digital dan Etika AI</b></summary><br>
+<div style="text-align:center;"><img src="https://raw.githubusercontent.com/Subiono2021/Gambar/main/SegitigaMathB.png" alt="Segitiga Math" width="200"><p style="font-size:18px;text-align:center;">Gambar: "<b>Segitiga Matematika sebagai Fondasi Baru Literasi Digital dan Etika AI</b>"</p></div>
+<p>Gambar menunjukkan bahwa diagram "<b>Lingkaran Segitiga Matematika</b>" merupakan makna atau definisi dari matematika. Yaitu, "<b>matematika adalah teori, aplikasi dan komputasi yang menjadi satu kesatuan tak-terpisahkan</b>".</p>
+<h3><b>1. Pendahuluan</b></h3>
+<p>Matematika sering didefinisikan dengan berbagai cara: sebagai studi pola dan struktur, bahasa universal ilmu pengetahuan, atau sistem deduksi logis. Namun, definisi-definisi tersebut cenderung hanya menekankan salah satu aspeknya. Gagasan <b>Lingkaran Segitiga Matematika</b> menawarkan definisi ringkas, padat, visual, dan menyeluruh, yang memandang matematika sebagai kesatuan tiga unsur yang saling terkait: <b>Teori</b>, <b>Aplikasi</b>, dan <b>Komputasi</b>.</p>
+<p>Seperti halnya teori, aplikasi, dan komputasi yang tak-terpisahkan dalam matematika, literasi digital dan etika AI juga merupakan satu kesatuan integral dalam kehidupan modern. <b>Literasi digital</b> memberikan kemampuan memahami, menganalisis, dan memanfaatkan teknologi informasi. Literasi digital adalah kemampuan untuk memahami, menggunakan, dan mengelola teknologi digital secara bijak, kritis, dan bertanggung jawab. Tidak hanya soal keterampilan teknis mengoperasikan perangkat dan aplikasi, tetapi juga mencakup kemampuan menilai kredibilitas informasi, melindungi privasi dan keamanan data, serta berkomunikasi secara etis di ruang digital. Dalam konteks perkembangan AI dan etika digital, literasi digital membantu individu menyadari dampak penggunaan teknologi terhadap kehidupan sosial, budaya, ekonomi, dan moral. Orang yang literat digital mampu memilah informasi, menghindari hoaks, menjaga jejak digital, serta memanfaatkan teknologi untuk hal-hal yang produktif, kreatif, dan bermanfaat bagi masyarakat. Sedangkan <b>etika AI</b> memastikan bahwa pemanfaatan teknologi tersebut tidak keluar dari nilai-nilai kemanusiaan, keadilan, dan tanggung jawab sosial. Literasi digital tanpa etika AI dapat menimbulkan disinformasi, manipulasi, bahkan dehumanisasi; sebaliknya, etika AI tanpa literasi digital tidak mungkin dipahami apalagi diterapkan secara efektif.</p>
+<p>Dalam konteks inilah, <b>Lingkaran Segitiga Matematika</b> dapat dijadikan <i>fondasi epistemologis</i> baru: teori merepresentasikan prinsip dasar dan nilai, aplikasi mencerminkan penerapan teknologi digital di masyarakat, dan komputasi menjadi sarana utama pengolahan data serta pengembangan AI. Dengan cara pandang ini, literasi digital dan etika AI tidak diposisikan sebagai dua disiplin yang terpisah, tetapi sebagai kelanjutan logis dari tradisi keilmuan matematika yang telah bertransformasi di era digital.</p>
+<hr>
+<h3><b>2. Konsep Lingkaran Segitiga Matematika</b></h3>
+<ol><li><b>Teori</b> - Kerangka konseptual yang dibangun melalui logika dan pembuktian.</li><li><b>Aplikasi</b> - Penghubung antara konsep dan realitas, menjawab kebutuhan praktis manusia.</li><li><b>Komputasi</b> - Sarana modern untuk mengeksplorasi, menguji, dan mengimplementasikan teori secara efektif.</li></ol>
+<h4><b>2.1 Hubungan Timbal Balik</b></h4><ul><li>Tidak ada hierarki antara ketiga unsur tersebut; mereka setara dan saling memperkaya.</li><li>Teori memicu lahirnya aplikasi; aplikasi memunculkan kebutuhan teori baru; komputasi mempercepat dan memperluas keduanya melalui algoritma-algoritma yang terbentuk.</li></ul>
+<h4><b>2.2 Dimensi Kontemporer</b></h4>
+<p>Dalam era digital, <b>Lingkaran Segitiga Matematika</b> tidak hanya relevan secara teoretis, tetapi juga menjadi fondasi dalam memahami literasi digital dan etika kecerdasan buatan (AI). <b>Teori</b> menyediakan prinsip dasar dan kerangka berpikir kritis untuk menilai teknologi digital. <b>Aplikasi</b> memungkinkan matematika terwujud dalam bentuk perangkat lunak, big data, hingga sistem AI yang digunakan masyarakat. <b>Komputasi</b> menghadirkan kekuatan pemrosesan algoritmik, yang menjadi inti pembelajaran mesin dan kecerdasan buatan modern.</p>
+<p>Hubungan timbal balik ini semakin nyata ketika dikaitkan dengan literasi digital dan etika AI: literasi digital menuntut pemahaman <i>teori</i> informasi, keterampilan dalam <i>aplikasi</i> teknologi, serta kecakapan memanfaatkan <i>komputasi</i>. Sementara itu, etika AI hadir sebagai <b>penyeimbang normatif</b>, memastikan teori tidak lepas dari nilai kemanusiaan, aplikasi tidak menyimpang dari tujuan sosial, dan komputasi tidak digunakan secara manipulatif.</p>
+<hr>
+<h3><b>3. Landasan Historis</b></h3>
+<p>Sepanjang sejarah, <b>tidak ada teori matematika yang lahir tanpa asal-usul</b>. Setiap teori:</p>
+<ul align="justify"><li>Berakar pada kebutuhan praktis (pengukuran, perdagangan, astronomi, arsitektur, navigasi).</li><li>Atau berasal dari pengembangan internal matematika yang akarnya tetap berhubungan dengan realitas sebelumnya.</li></ul>
+<p>Bahkan teori yang tampak murni abstrak, seperti teori grup atau geometri non-Euclid, lahir dari masalah konkret pada masanya. Fakta ini menguatkan bahwa matematika memang membentuk satu ekosistem utuh antara teori, aplikasi, dan metode perhitungannya.</p>
+<p>Jika ditarik ke masa kini, pola historis tersebut tetap berulang: kebutuhan praktis melahirkan teori baru, lalu teori tersebut mendorong inovasi teknologi. Misalnya, kalkulus yang lahir dari persoalan astronomi dan fisika klasik kini menjadi dasar dalam <i>machine learning</i> dan analisis data besar. Teori probabilitas yang dahulu berkembang untuk perjudian dan asuransi, kini menjadi landasan dalam algoritma kecerdasan buatan.</p>
+<p>Dengan demikian, <b>literasi digital</b> dapat dipandang sebagai kelanjutan dari kemampuan manusia menggunakan matematika untuk memahami dan menguasai teknologi baru. Sementara itu, <b>etika AI</b> hadir sebagai refleksi modern dari tradisi filosofis matematika: memastikan bahwa perkembangan teori, aplikasi, dan komputasi tidak sekadar memenuhi ambisi teknis, melainkan tetap berpijak pada nilai-nilai kemanusiaan. Sejarah matematika dengan jelas menunjukkan bahwa ilmu ini selalu berhubungan dengan realitas sosial, dan pada era digital, realitas itu mencakup tanggung jawab etis dalam penggunaan teknologi.</p>
+<hr>
+<h3><b>4. Dimensi Filosofis</b></h3>
+<p>Lingkaran Segitiga Matematika juga selaras dengan tiga kerangka filsafat ilmu:</p>
+<ol align="justify"><li><b>Etimologi:</b> Kata "matematika" berasal dari Yunani <i>mathēmatikḗ</i>, yang berarti "ilmu pengetahuan" atau "pembelajaran". Segitiga ini menghidupkan kembali makna menyeluruh tersebut.</li>
+<li><b>Ontologi:</b> Menjawab pertanyaan: Apa hakikat keberadaan matematika dalam lingkaran segitiga matematika ini?<ul><li>Menegaskan bahwa matematika bukan hanya kumpulan simbol atau aturan formal, melainkan memiliki eksistensi sebagai struktur realitas yang mendasari fenomena alam, pikiran, dan teknologi.</li><li>Dalam lingkaran segitiga matematika, Ontologi memposisikan matematika sebagai sesuatu yang hadir sekaligus di dunia ide (abstraksi) dan dunia nyata (aplikasi).</li><li>Ontologi menjamin kesatuan: segitiga (struktur dasar matematika) yang membentuk lingkaran (keseluruhan kehidupan dan pengetahuan).</li></ul></li>
+<li><b>Epistemologi:</b> Menjawab pertanyaan: <b>Bagaimana pengetahuan matematika diperoleh?</b><ul><li>Teori → deduksi logis.</li><li>Aplikasi → validasi di dunia nyata.</li><li>Komputasi → eksplorasi dan verifikasi modern.</li></ul></li>
+<li><b>Aksiologi:</b> Menjawab pertanyaan: <b>Untuk apa matematika digunakan?</b><ul><li>Menegaskan nilai guna matematika bagi kehidupan manusia, bukan hanya untuk kepuasan intelektual.</li></ul></li></ol>
+<p>Empat kerangka filsafat ini dapat dipahami sebagai lingkar luar yang menyelubungi Segitiga Matematika. <b>Etimologi</b> mengingatkan bahwa sejak awal matematika dimaknai sebagai "ilmu pengetahuan secara menyeluruh", bukan sekadar hitungan. <b>Epistemologi</b> menegaskan bahwa matematika bukan hanya hasil abstraksi semata, melainkan diperoleh dari kombinasi logika, pengalaman nyata, dan eksplorasi komputasi modern. <b>Ontologi</b> menegaskan hakikat keberadaan matematika sebagai struktur yang nyata dalam alam, abstrak dalam pikiran, dan menyatu dalam kehidupan, sehingga menjadi dasar bagi pengetahuan dan penerapan. <b>Aksiologi</b> memastikan bahwa keberadaan matematika tidak berhenti pada kepuasan intelektual, melainkan memberi manfaat nyata, baik untuk ilmu, teknologi, maupun kesejahteraan manusia.</p>
+<p>Dalam konteks abad digital, filosofi ini menemukan bentuk barunya. <b>Etimologi</b> dapat dipandang sebagai dasar literasi digital, karena memahami "ilmu pengetahuan" kini mencakup kemampuan membaca, menulis, dan berpikir kritis di ruang digital. <b>Ontologi</b> menegaskan hakikat keberadaan data, informasi, dan realitas virtual, yaitu bagaimana entitas digital (seperti algoritma, basis data, atau ruang siber) dipahami sebagai bagian dari struktur pengetahuan dan kehidupan manusia. <b>Epistemologi</b> berhubungan erat dengan proses pembelajaran mesin dan kecerdasan buatan, yang meniru cara manusia memperoleh pengetahuan melalui data, deduksi, dan verifikasi. <b>Aksiologi</b> menjadi landasan <b>etika AI</b>, yaitu bagaimana teknologi berbasis matematika dan komputasi digunakan dengan tanggung jawab moral, keadilan, dan kemanusiaan.</p>
+<p>Dengan demikian, dimensi filosofis Lingkaran Segitiga Matematika tidak hanya relevan untuk memahami matematika secara klasik, tetapi juga menjadi peta konseptual bagi mahasiswa dan peneliti dalam menghadapi tantangan literasi digital dan etika AI di era transformasi teknologi.</p>
+<h4>Contoh-contoh Real</h4>
+<div><b>Contoh 1: Chatbot Pendidikan</b><ul><li><b>Ontologi</b>: Pertanyaan mahasiswa (sebagai real problem komunikasi).</li><li><b>Epistemologi</b>: AI mengakses basis data pengetahuan dan memberikan jawaban.</li><li><b>Aksiologi</b>: Jawaban AI harus akurat, jelas, dan tidak menyesatkan; nilai pendidikan lebih diutamakan daripada sekadar efisiensi teknis.</li></ul>
+<b>Contoh 2: Sistem Rekomendasi (YouTube, TikTok)</b><ul><li><b>Ontologi</b>: Data perilaku pengguna (klik, waktu tonton).</li><li><b>Epistemologi</b>: Algoritma machine learning yang membangun profil pengguna.</li><li><b>Aksiologi</b>: Apakah sistem diarahkan untuk meningkatkan <i>engagement</i> semata, atau juga memperhatikan kesehatan mental pengguna dengan menghindari konten adiktif?</li></ul>
+<b>Contoh 3: Penggunaan Deepfake</b><ul><li><b>Ontologi</b>: Representasi visual (gambar/video hasil generasi AI).</li><li><b>Epistemologi</b>: Teknologi GAN (Generative Adversarial Networks).</li><li><b>Aksiologi</b>: Etika penggunaan, apakah untuk seni/hiburan, atau penyebaran hoaks dan manipulasi politik?</li></ul></div>
+<hr>
+<h3><b>5. Misi dan Manfaat</b></h3>
+<p>Lingkaran Segitiga Matematika adalah <b>peta jalan</b> untuk mempelajari, mengajarkan, dan mengembangkan matematika. Dengan memandang matematika sebagai kesatuan dinamis, siapa pun dapat:</p>
+<ul align="justify"><li>Memahami hubungan antara abstraksi dan kenyataan.</li><li>Mengalirkan ilmu untuk memecahkan masalah nyata.</li><li>Mendedikasikan pengetahuan demi kemajuan dan kesejahteraan bersama.</li></ul>
+<hr>
+<h3><b>6. Visualisasi</b></h3>
+<p>Diagram filosofis Lingkaran Segitiga Matematika dapat digambarkan sebagai segitiga sama sisi berisi <b>Teori</b>, <b>Aplikasi</b>, dan <b>Komputasi</b>, dilingkari oleh lapisan luar berisi <b>Ontologi</b>, <b>Epistemologi</b>, dan <b>Aksiologi</b>. Hubungan antar titik segitiga digambarkan dengan panah dua arah, menandakan hubungan timbal balik dan kedudukan yang setara.</p>
+<hr>
+<h3><b>7. Penutup</b></h3>
+<p>Lingkaran Segitiga Matematika bukan sekadar klasifikasi bidang, melainkan <b>cara pandang utuh</b> terhadap matematika di abad modern. Ia memadukan kekuatan tradisi ilmiah dengan relevansi praktis dan teknologi, menawarkan jalan kemudahan dan kemanfaatan bagi mereka yang mendedikasikan ilmunya untuk orang lain.</p>
+<p>Konsep "Lingkaran Segitiga Matematika" menawarkan paradigma baru dalam memahami keterkaitan antara filsafat, matematika, literasi digital, dan etika AI. Dengan pendekatan ini, mahasiswa dapat membangun kerangka berpikir yang holistik, kritis, dan bertanggung jawab, sehingga teknologi digital dan AI benar-benar menjadi sarana untuk menyelesaikan real problem dunia nyata secara beretika.</p>
+</details></section>
 </div>
 <hr>
 
-<div class="container">
-<h2><b>1. Pendahuluan</b></h2>
+<div class="container" id="pendahuluan">
+<h2><b>1. Pendahuluan</b></h2><hr>
+<section><details><summary class="judul-kolaborasi">✨ Kolaborasi Matematis dengan <b>SageMath, \(\LaTeX\), dan MathLive</b></summary>
+<p>Kemajuan <b>teknologi web</b> telah memungkinkan <b>implementasi sistem komputasi matematis interaktif</b> yang dapat diakses <b>luas oleh akademisi</b>, <b>pendidik</b>, maupun <b>peneliti</b>. Salah satu platform open-source terkemuka adalah <b>SageMath</b>, yang mengintegrasikan <b>sistem matematika komputer</b> dalam antarmuka ramah pengguna <b>berbasis web</b>.</p>
+<p>Kombinasi antara <b>SageMath</b>, <b>editor \(\LaTeX\)</b> untuk dokumentasi matematis yang presisi, serta <b>MathLive</b> untuk penulisan ekspresi matematika <b>WYSIWYG</b>, menciptakan <b>ekosistem belajar</b> dan <b>riset yang efektif</b>, <b>fleksibel</b>, dan <b>kolaboratif</b>. Artikel ini menguraikan kerangka teoretis hingga implementasi praktis, mencakup:</p>
+<ul align="justify"><li>✔ Ruang Vektor dan Operasi Dasar.</li><li>✔ Matriks dan Transformasi Linier.</li><li>✔ Nilai dan Vektor Eigen.</li><li>✔ Aljabar Tensor sebagai Representasi dalam Komputasi Kuantum.</li><li>✔ Implementasi Interaktif berbasis Web dengan SageMath dan MathLive.</li></ul>
 <hr>
-
-<section>
-<details>
-<summary class="judul-kolaborasi">
-✨ Kolaborasi Matematis dengan <b>SageMath, \(\LaTeX\), dan MathLive</b>
-</summary>
-<p>
-Kemajuan <b>teknologi web</b> telah memungkinkan <b>implementasi sistem komputasi matematis interaktif</b> yang dapat
-diakses <b>luas oleh akademisi</b>, <b>pendidik</b>, maupun <b>peneliti</b>. Salah satu platform open-source terkemuka
-adalah <b>SageMath</b>, yang mengintegrasikan <b>sistem matematika komputer</b> dalam antarmuka ramah pengguna
-<b>berbasis web</b>.
-</p>
-<p>
-Kombinasi antara <b>SageMath</b>, <b>editor \(\LaTeX\)</b> untuk dokumentasi matematis yang presisi, serta <b>MathLive</b>
-untuk penulisan ekspresi matematika <b>WYSIWYG</b>, menciptakan <b>ekosistem belajar</b> dan <b>riset yang efektif</b>,
-<b>fleksibel</b>, dan <b>kolaboratif</b>.
-<br>
-<br>
-Artikel ini menguraikan kerangka teoretis hingga implementasi praktis, mencakup:
-</p>
-<ul>
-<li>✔️ Ruang Vektor dan Operasi Dasar.</li>
-<li>✔️ Matriks dan Transformasi Linier.</li>
-<li>✔️ Nilai dan Vektor Eigen.</li>
-<li>✔️ Aljabar Tensor sebagai Representasi dalam Komputasi Kuantum.</li>
-<li>✔️ Implementasi Interaktif berbasis Web dengan SageMath dan MathLive.</li>
-</ul>
-<hr>
-<h3> 1.1 Motivasi</h3>
-<p>
-Perkembangan ilmu pengetahuan dan teknologi saat ini menuntut adanya media pembelajaran serta
-laboratorium komputasi yang bersifat <b>terbuka, mudah diakses, dan interaktif</b>. Aljabar Linier,
-sebagai fondasi dalam banyak disiplin seperti machine learning, grafik komputer, dan komputasi
-kuantum, memerlukan sarana eksplorasi yang tidak hanya teoritis tetapi juga praktis.
-</p>
-<p>
-Namun, penggunaan perangkat lunak komputasi matematis canggih seperti <b>MATLAB, Mathematica</b>,
-atau software desktop lainnya seringkali memerlukan instalasi lokal, lisensi tertutup, dan
-infrastruktur komputasi yang terbatas pada perangkat tertentu. Kondisi ini menjadi penghalang
-bagi banyak pelajar, pendidik, maupun peneliti yang membutuhkan akses fleksibel dan kolaboratif.
-</p>
-<p>
-Oleh karena itu, diperlukan sebuah <b>laboratorium virtual berbasis web</b> yang memanfaatkan
-<b>komputasi awan</b> agar pengguna dapat berinteraksi secara langsung, melakukan perhitungan
-simbolik dan numerik, serta memvisualisasikan konsep Aljabar Linier kapan pun dan di mana
-pun tanpa batasan platform.
-</p>
-<p>
-Dengan mengintegrasikan <b>SageMath</b> sebagai mesin komputasi open-source,
-<b>editor \(\LaTeX\) dengan pratinjau <i>real-time</i></b> untuk dokumentasi matematis yang presisi,
-serta <b>MathLive</b> sebagai editor ekspresi matematis berbasis <b>WYSIWYG</b>, sistem ini diharapkan mampu:
-</p>
-<ul>
-<li> Memberikan kemudahan dalam memahami dan memanipulasi objek-objek Aljabar Linier secara komputasi.</li>
-<li>Menyediakan lingkungan belajar yang ramah pengguna, interaktif, dan modern.</li>
-<li>Menjembatani kebutuhan antara pembelajaran fundamental dan aplikasi tingkat lanjut seperti aljabar tensor
-untuk komputasi kuantum.</li>
-</ul>
-<p>
-Laboratorium web ini tidak hanya memfasilitasi pembelajaran individual tetapi juga sangat potensial untuk
-pengajaran kolaboratif dan penelitian terbuka berbasis cloud.🚀
-</p>
+<h3>1.1 Motivasi</h3>
+<p>Perkembangan ilmu pengetahuan dan teknologi saat ini menuntut adanya media pembelajaran serta laboratorium komputasi yang bersifat <b>terbuka, mudah diakses, dan interaktif</b>. Aljabar Linier, sebagai fondasi dalam banyak disiplin seperti machine learning, grafik komputer, dan komputasi kuantum, memerlukan sarana eksplorasi yang tidak hanya teoritis tetapi juga praktis.</p>
+<p>Namun, penggunaan perangkat lunak komputasi matematis canggih seperti <b>MATLAB, Mathematica</b>, atau software desktop lainnya seringkali memerlukan instalasi lokal, lisensi tertutup, dan infrastruktur komputasi yang terbatas pada perangkat tertentu. Kondisi ini menjadi penghalang bagi banyak pelajar, pendidik, maupun peneliti yang membutuhkan akses fleksibel dan kolaboratif.</p>
+<p>Oleh karena itu, diperlukan sebuah <b>laboratorium virtual berbasis web</b> yang memanfaatkan <b>komputasi awan</b> agar pengguna dapat berinteraksi secara langsung, melakukan perhitungan simbolik dan numerik, serta memvisualisasikan konsep Aljabar Linier kapan pun dan di mana pun tanpa batasan platform.</p>
+<p>Dengan mengintegrasikan <b>SageMath</b> sebagai mesin komputasi open-source, <b>editor \(\LaTeX\) dengan pratinjau <i>real-time</i></b> untuk dokumentasi matematis yang presisi, serta <b>MathLive</b> sebagai editor ekspresi matematis berbasis <b>WYSIWYG</b>, sistem ini diharapkan mampu:</p>
+<ul align=""justify><li>Memberikan kemudahan dalam memahami dan memanipulasi objek-objek Aljabar Linier secara komputasi.</li><li>Menyediakan lingkungan belajar yang ramah pengguna, interaktif, dan modern.</li><li>Menjembatani kebutuhan antara pembelajaran fundamental dan aplikasi tingkat lanjut seperti aljabar tensor untuk komputasi kuantum.</li></ul>
+<p>Laboratorium web ini tidak hanya memfasilitasi pembelajaran individual tetapi juga sangat potensial untuk pengajaran kolaboratif dan penelitian terbuka berbasis cloud.🚀</p>
 <hr>
 <h3>1.2 Kontribusi Utama</h3>
-<p>
-Penelitian dan pengembangan yang disajikan dalam artikel ini memberikan kontribusi signifikan
-terhadap bidang <b>pembelajaran</b>, <b>eksplorasi</b>, dan <b>komputasi Aljabar Linier</b>, khususnya melalui integrasi
-<b>teknologi berbasis web</b> dan <b>komputasi awan</b>. Adapun kontribusi utama dari karya ini dapat dirangkum
-sebagai berikut:
-</p>
-<ol>
-<li> <b>Perancangan Laboratorium Web Interaktif untuk Aljabar Linier:</b>
-   Sistem yang dikembangkan merupakan laboratorium virtual berbasis web yang memungkinkan pengguna
-   untuk melakukan eksplorasi konsep-konsep Aljabar Linier secara interaktif tanpa memerlukan instalasi lokal.
-   Fasilitas ini memanfaatkan komputasi awan sehingga dapat diakses melalui perangkat apa pun dengan koneksi internet.
-</li>
-<li> <b>Integrasi SageMath sebagai Mesin Komputasi Open-Source:</b>
-   Dengan mengintegrasikan SageMath, pengguna dapat melakukan komputasi simbolik dan numerik secara
-   langsung melalui antarmuka web. Hal ini mencakup perhitungan matriks, determinan, nilai dan vektor eigen,
-   serta transformasi linier lainnya yang menjadi inti dalam Aljabar Linier.
-</li>
-<li> <b>Penyediaan Editor \(\LaTeX\) dengan Pratinjau <i>Real-Time</i>:</b>
-   Untuk mendukung penulisan matematis yang presisi dan profesional, sistem ini dilengkapi dengan
-   editor \(\LaTeX\) yang dapat menampilkan pratinjau langsung. Fitur ini mempermudah dokumentasi, pembuatan catatan,
-   serta pembuatan laporan ilmiah tanpa perlu perangkat lunak tambahan.
-</li>
-<li> <b>Implementasi MathLive sebagai Editor Ekspresi Matematis WYSIWYG:</b>
-   Sistem juga menyediakan editor ekspresi matematis berbasis MathLive, yang memungkinkan pengguna
-   mengetik formula matematika dengan antarmuka visual intuitif. Fitur ini sangat bermanfaat bagi
-   pengguna yang belum familiar dengan sintaks \(\LaTeX\) tetapi tetap menginginkan dokumentasi ekspresi matematis yang rapi.
-</li>
-<li> <b>Pengenalan Aljabar Tensor untuk Komputasi Kuantum:</b>
-   Selain cakupan dasar seperti ruang vektor, matriks, dan transformasi linier, sistem ini
-   memperkenalkan aljabar tensor sebagai alat representasi struktural dalam komputasi kuantum.
-   Hal ini memberikan wawasan awal tentang bagaimana konsep Aljabar Linier diperluas ke ranah
-   sistem multi-partikel dan komputasi tingkat lanjut.
-</li>
-<li> <b>Konsep Terbuka dan Fleksibel Berbasis Komputasi Awan:</b>
-   Seluruh komponen sistem didesain terbuka, fleksibel, dan berbasis cloud, sehingga dapat
-   digunakan secara lintas platform tanpa kendala lisensi komersial atau ketergantungan pada perangkat
-   keras tertentu. Konsep ini mendukung prinsip pendidikan terbuka dan kolaborasi lintas institusi.
-</li>
+<p>Penelitian dan pengembangan yang disajikan dalam artikel ini memberikan kontribusi signifikan terhadap bidang <b>pembelajaran</b>, <b>eksplorasi</b>, dan <b>komputasi Aljabar Linier</b>, khususnya melalui integrasi <b>teknologi berbasis web</b> dan <b>komputasi awan</b>. Adapun kontribusi utama dari karya ini dapat dirangkum sebagai berikut:</p>
+<ol align="justify">
+<li><b>Perancangan Laboratorium Web Interaktif untuk Aljabar Linier:</b> Sistem yang dikembangkan merupakan laboratorium virtual berbasis web yang memungkinkan pengguna untuk melakukan eksplorasi konsep-konsep Aljabar Linier secara interaktif tanpa memerlukan instalasi lokal. Fasilitas ini memanfaatkan komputasi awan sehingga dapat diakses melalui perangkat apa pun dengan koneksi internet.</li>
+<li><b>Integrasi SageMath sebagai Mesin Komputasi Open-Source:</b> Dengan mengintegrasikan SageMath, pengguna dapat melakukan komputasi simbolik dan numerik secara langsung melalui antarmuka web. Hal ini mencakup perhitungan matriks, determinan, nilai dan vektor eigen, serta transformasi linier lainnya yang menjadi inti dalam Aljabar Linier.</li>
+<li><b>Penyediaan Editor \(\LaTeX\) dengan Pratinjau <i>Real-Time</i>:</b> Untuk mendukung penulisan matematis yang presisi dan profesional, sistem ini dilengkapi dengan editor \(\LaTeX\) yang dapat menampilkan pratinjau langsung. Fitur ini mempermudah dokumentasi, pembuatan catatan, serta pembuatan laporan ilmiah tanpa perlu perangkat lunak tambahan.</li>
+<li><b>Implementasi MathLive sebagai Editor Ekspresi Matematis WYSIWYG:</b> Sistem juga menyediakan editor ekspresi matematis berbasis MathLive, yang memungkinkan pengguna mengetik formula matematika dengan antarmuka visual intuitif. Fitur ini sangat bermanfaat bagi pengguna yang belum familiar dengan sintaks \(\LaTeX\) tetapi tetap menginginkan dokumentasi ekspresi matematis yang rapi.</li>
+<li><b>Pengenalan Aljabar Tensor untuk Komputasi Kuantum:</b> Selain cakupan dasar seperti ruang vektor, matriks, dan transformasi linier, sistem ini memperkenalkan aljabar tensor sebagai alat representasi struktural dalam komputasi kuantum. Hal ini memberikan wawasan awal tentang bagaimana konsep Aljabar Linier diperluas ke ranah sistem multi-partikel dan komputasi tingkat lanjut.</li>
+<li><b>Konsep Terbuka dan Fleksibel Berbasis Komputasi Awan:</b> Seluruh komponen sistem didesain terbuka, fleksibel, dan berbasis cloud, sehingga dapat digunakan secara lintas platform tanpa kendala lisensi komersial atau ketergantungan pada perangkat keras tertentu. Konsep ini mendukung prinsip pendidikan terbuka dan kolaborasi lintas institusi.</li>
 </ol>
-<p>
-Dengan kontribusi-kontribusi tersebut, sistem ini diharapkan dapat menjadi alternatif inovatif
-dalam pembelajaran, penelitian, maupun eksplorasi mandiri terkait Aljabar Linier, sekaligus
-mendorong pemahaman konsep matematis yang lebih aplikatif menuju era komputasi kuantum.
-</p>
-</details>
-</section>
-
-    <div class="horizontal-menu">
-            <button class="btn" onclick="addTextBlock(this)">➕ Teks LaTeX</button>
-            <button class="btn" onclick="addMathliveBlock(this)">➕ MathLive</button>
-            <button class="btn" onclick="addSageCell(this)">➕ SageMath</button>
-            <button class="btn save-all-btn" id="saveBtn0">💾 Simpan Semua</button>
-            <button class="btn import-btn" data-target="importFile0">📂 Impor File</button>
-            <input type="file" id="importFile0" accept=".json" style="display:none" />
-            <button class="btn" onclick="localStorage.clear(); alert('Data lokal dibersihkan!')">🧹 Bersihkan Data</button>
-        </div>
+<p>Dengan kontribusi-kontribusi tersebut, sistem ini diharapkan dapat menjadi alternatif inovatif dalam pembelajaran, penelitian, maupun eksplorasi mandiri terkait Aljabar Linier, sekaligus mendorong pemahaman konsep matematis yang lebih aplikatif menuju era komputasi kuantum.</p>
+</details></section>
+<div class="horizontal-menu">
+<button class="btn" onclick="addTextBlock(this)">➕ Teks LaTeX</button>
+<button class="btn" onclick="addMathliveBlock(this)">➕ MathLive</button>
+<button class="btn" onclick="addSageCell(this)">➕ SageMath</button>
+<button class="btn save-all-btn" id="saveBtn0">💾 Simpan Semua</button>
+<button class="btn import-btn" data-target="importFile0">📂 Impor File</button>
+<input type="file" id="importFile0" accept=".json" style="display:none" />
+<button class="btn" onclick="localStorage.clear(); alert('Data lokal dibersihkan!')">🧹 Bersihkan Data</button>
+</div>
 </div>
 <hr>
 
-
-<div class="container">
-    <h2><b>2. Panduan Penggunaan: Laboratorium Matematika Komputasi Interaktif Dinamis</b></h2>
-    <hr>
-    <section>
-        <!-- PERBAIKAN #8: urutan tag <section> dan </details> dibetulkan -->
-        <details>
-            <summary class="judul-kolaborasi">
-                <b>✨ Selamat Datang</b>
-            </summary>
-            <section>
-                <p>
-                Laboratorium <b>Komputasi Aljabar Linier interaktif</b> ini adalah sebuah platform yang dirancang
-                untuk memfasilitasi pembelajaran, eksperimen, dan penyelesaian masalah matematis secara dinamis
-                dalam konteks Aljabar Linier. Anda akan menemukan integrasi berbagai alat yang mendukung penanganan
-                notasi, input, dan komputasi matematika yang spesifik untuk bidang ini.
-                </p>
-                <p>
-                Seluruh sesi kerja Anda, termasuk setiap blok dan konten di dalamnya, akan disimpan secara
-                otomatis di browser Anda. Fitur ini memungkinkan Anda untuk melanjutkan pekerjaan tanpa
-                kehilangan data meskipun setelah menutup atau memuat ulang halaman. Selain itu, Anda memiliki
-                opsi untuk menyimpan seluruh sesi kerja Anda ke dalam berkas atau memuatnya kembali di kemudian
-                hari untuk fleksibilitas maksimal.
-                </p>
-                <p>
-                Anda dapat mengikuti perkembangan/informasi yang kita tulis tekan tombol ikon tersaji di bagian kiri
-                <a href="https://sites.google.com/view/rumahmath/home" target="_blank"><button><b><mark>Rumah Matematika</mark></b></button></a>.
-                </p>
-            </section>
-        </details>
-    </section>
-
-        <div class="horizontal-menu">
-            <button class="btn" onclick="addTextBlock(this)">➕ Teks LaTeX</button>
-            <button class="btn" onclick="addMathliveBlock(this)">➕ MathLive</button>
-            <button class="btn" onclick="addSageCell(this)">➕ SageMath</button>
-            <button class="btn save-all-btn" id="saveBtn1">💾 Simpan Semua</button>
-            <button class="btn import-btn" data-target="importFile1">📂 Impor File</button>
-            <input type="file" id="importFile1" accept=".json" style="display:none" />
-            <button class="btn" onclick="localStorage.clear(); alert('Data lokal dibersihkan!')">🧹 Bersihkan Data</button>
-        </div>
-    </div>
-    <hr>
-
-<div class="container">
-    <h2><b>3. Menu Utama: Membuat Blok Baru</b></h2>
-    <hr>
-    <section>
-        <details>
-            <summary class="judul-kolaborasi">
-                ✨  <b>Menu Utama: Membuat Blok Baru</b>
-            </summary>
-            <p>Di akhir setiap bahasan, Anda akan melihat menu yang berisi tombol-tombol untuk
-            menambahkan jenis blok yang berbeda ke area kerja utama Anda:</p>
-            <ul>
-            <li>
-            <strong>➕ Teks \(\LaTeX\)</strong>: Klik ini untuk menambahkan blok di mana Anda dapat menulis teks
-            biasa dan notasi matematika menggunakan bahasa \(\LaTeX\). Ini ideal untuk membuat catatan, soal, atau
-            penjelasan yang terstruktur dan terlihat profesional.
-            </li>
-            <li>
-            <strong>➕ MathLive</strong>: Tombol ini menambahkan blok dengan editor matematika visual. Anda bisa
-            memasukkan rumus dan ekspresi matematika dengan mudah, seperti mengetik di editor persamaan, tanpa
-            perlu tahu sintaks \(\LaTeX\).
-            </li>
-            <li>
-            <strong>➕ SageMath</strong>: Ini adalah blok paling canggih untuk melakukan perhitungan matematika.
-            Anda dapat menulis dan menjalankan kode program menggunakan SageMath (berbasis Python) untuk memecahkan
-            masalah aljabar, kalkulus, statistik, dan banyak lagi. Perhitungan ini dilakukan di "cloud"
-            (server internet), jadi Anda tidak perlu menginstal perangkat lunak apa pun di komputer Anda. Disini disediakan
-            pilihan <b><i>Language </i></b>: <b>Sage</b> atau <b>Python</b> silahkan anda bisa memilih bekerja dengan
-            SageMath atau Python.
-            </li>
-            <li>
-            <strong>💾 Simpan Semua</strong>: Menyimpan seluruh sesi kerja Anda (semua blok dan isinya) ke sebuah
-            file di komputer Anda (.json). Ini berguna jika Anda ingin memindahkan pekerjaan Anda ke komputer lain
-            atau membuat cadangan.
-            </li>
-            <li>
-            <strong>📂 Impor File</strong>: Memuat sesi kerja yang sebelumnya Anda simpan dari file .json.
-            </li>
-            <li>
-            <strong>🧹 Bersihkan Data</strong>: Menghapus semua data sesi yang tersimpan di browser Anda.
-            Gunakan ini jika Anda ingin memulai dari awal atau menghapus pekerjaan lama.
-            </li>
-            </ul>
-        </details>
-    </section>
-
-    <div class="horizontal-menu">
-        <button class="btn" onclick="addTextBlock(this)">➕ Teks LaTeX</button>
-        <button class="btn" onclick="addMathliveBlock(this)">➕ MathLive</button>
-        <button class="btn" onclick="addSageCell(this)">➕ SageMath</button>
-        <button class="btn save-all-btn" id="saveBtn3">💾 Simpan Semua</button>
-        <button class="btn import-btn" data-target="importFile3">📂 Impor File</button>
-        <input type="file" id="importFile3" accept=".json" style="display:none" />
-        <button class="btn" onclick="localStorage.clear(); alert('Data lokal dibersihkan!')">🧹 Bersihkan Data</button>
-    </div>
+<div class="container" id="panduan">
+<h2><b>2. Panduan Penggunaan: Laboratorium Matematika Komputasi Interaktif Dinamis</b></h2><hr>
+<section><details><summary class="judul-kolaborasi"><b>✨ Selamat Datang</b></summary><section>
+<p>Laboratorium Virtual <b>Komputasi Matematika Interaktif</b> ini adalah sebuah platform yang dirancang untuk memfasilitasi pembelajaran, eksperimen, dan penyelesaian masalah matematis secara dinamis dalam konteks Aljabar dan Aljabar Linier. Anda akan menemukan integrasi berbagai alat yang mendukung penanganan notasi, input, dan komputasi matematika yang spesifik untuk bidang ini.</p>
+<p>Seluruh sesi kerja Anda, termasuk setiap blok dan konten di dalamnya, akan disimpan secara otomatis di browser Anda. Fitur ini memungkinkan Anda untuk melanjutkan pekerjaan tanpa kehilangan data meskipun setelah menutup atau memuat ulang halaman. Selain itu, Anda memiliki opsi untuk menyimpan seluruh sesi kerja Anda ke dalam berkas atau memuatnya kembali di kemudian hari untuk fleksibilitas maksimal.</p>
+<p>Anda dapat mengikuti perkembangan/informasi yang kita tulis tekan tombol ikon tersaji di bagian kiri <a href="https://sites.google.com/view/rumahmath/home" target="_blank"><button><b><mark>Rumah Matematika</mark></b></button></a>.</p>
+</section></details></section>
+<div class="horizontal-menu">
+<button class="btn" onclick="addTextBlock(this)">➕ Teks LaTeX</button>
+<button class="btn" onclick="addMathliveBlock(this)">➕ MathLive</button>
+<button class="btn" onclick="addSageCell(this)">➕ SageMath</button>
+<button class="btn save-all-btn" id="saveBtn1">💾 Simpan Semua</button>
+<button class="btn import-btn" data-target="importFile1">📂 Impor File</button>
+<input type="file" id="importFile1" accept=".json" style="display:none" />
+<button class="btn" onclick="localStorage.clear(); alert('Data lokal dibersihkan!')">🧹 Bersihkan Data</button>
+</div>
 </div>
 <hr>
 
-<div class="container">
-    <h2><b>4. Mengenal Berbagai Jenis Blok</b></h2>
-    <section>
-        <details>
-            <summary class="judul-kolaborasi">
-                ✨ <b>Membuat Blok Baru</b>
-            </summary>
-            <p>Setiap blok memiliki fungsi unik untuk pengalaman matematika Anda:</p>
-            <h3>4.1. Blok Teks \(\LaTeX\)</h3>
-            <p>
-            Blok ini adalah kanvas Anda untuk menulis dan mempresentasikan matematika secara formal.
-            Anda akan melihat dua mode utama:
-            </p>
-            <ul>
-            <li><strong>Mode Edit:</strong> Ini adalah area tempat Anda mengetik teks dan kode \(\LaTeX\).
-            Misalnya, Anda bisa mengetik <code>$\mathbf{A} = \begin{pmatrix} 1 & 2 \\ 3 & 4 \end{pmatrix}$</code>
-            untuk mendefinisikan sebuah matriks, atau <code>$V = \text{span}\left\{ \mathbf{v}_1, \mathbf{v}_2 \right\}$</code>
-            untuk menunjukkan ruang bentangan.</li>
-            <li><strong>Mode Pratinjau:</strong> Setelah Anda mengetik, klik tombol "↔️ Lihat Pratinjau" untuk
-            melihat bagaimana notasi \(\LaTeX\) Anda dirender menjadi persamaan yang indah dan mudah dibaca
-            oleh MathJax, seperti di buku teks. Anda bisa beralih kembali ke mode edit dengan tombol yang sama ("↔️ Edit Teks").</li>
-            <li><strong>Tombol Hapus (🗑):</strong> Menghapus blok ini dari halaman.</li>
-            </ul>
-            <h3>4.2. Blok MathLive</h3>
-            <p>
-            Blok ini dirancang untuk kemudahan dan kecepatan. Jika Anda tidak terbiasa dengan \(\LaTeX\), ini
-            adalah titik awal yang sempurna:
-            </p>
-            <ul>
-            <li>Anda dapat mengetikkan ekspresi matematika secara langsung, dan MathLive akan secara otomatis
-            memformatnya dengan benar. Contoh: Ketik <code>[1, 2; 3, 4]</code> dan MathLive akan mengubahnya
-            menjadi \(\begin{bmatrix} 1 & 2 \\ 3 & 4 \end{bmatrix}\), atau ketik <code>det(A)</code> untuk \(\det(A)\).
-            Anda juga bisa mengetik <code>x_1 + 2x_2 = 5</code> untuk sistem persamaan linier.</li>
-            <li>Ini sangat intuitif dan memberikan umpan balik visual langsung saat Anda membangun persamaan.</li>
-            <li><strong>Tombol Hapus (🗑):</strong> Menghapus blok ini.</li>
-            </ul>
-            <h3>4.3. Blok SageMath</h3>
-            <p>
-            Ini adalah pusat komputasi Anda. Di sini, Anda dapat menggunakan kekuatan pemrograman dan matematika:
-            </p>
-            <ul>
-            <li>
-            Anda akan melihat area untuk mengetikkan kode. Misalnya, Anda bisa mengetik <code>%display latex</code>
-            (untuk menampilkan <i>output</i> dalam format \(\LaTeX\)), lalu kode berikut untuk mendefinisikan
-            matriks dan menghitung determinannya:
-            <pre><code>A = Matrix([[1, 2], [3, 4]])
-            print(A.det())</code></pre>
-            Atau untuk mencari nilai <i>eigen</i> dari matriks:
-            <pre><code>B = Matrix([[4, 1], [2, 3]])
-            print(B.eigenvalues())</code></pre>
-            </li>
-            <li>
-            Klik tombol <strong>"Jalankan"</strong> (yang disediakan oleh SageMath) untuk mengeksekusi
-            kode Anda dan melihat hasilnya di bawahnya.
-            </li>
-            <li>
-            <strong>Tombol "📚 Dokumentasi SageMath":</strong> Tautan langsung ke dokumentasi resmi
-            SageMath untuk membantu Anda belajar lebih banyak tentang fungsi-fungsi Aljabar Linier yang
-            tersedia (misalnya, operasi matriks, vektor, ruang vektor, transformasi linier).
-            </li>
-            <li>
-            <strong>Tombol "➕ Blok Kode \(\LaTeX\) Baru":</strong> Tombol ini akan menambahkan blok
-            teks \(\LaTeX\) baru (dengan judul "Blok Kode \(\LaTeX\)") ke halaman Anda. Karena alasan
-            keamanan teknis (yang melibatkan bagaimana <i>browser</i> berinteraksi dengan layanan <i>cloud</i>
-            seperti SageMath), kode dari editor SageMath tidak dapat langsung disalin secara otomatis.
-            Oleh karena itu, setelah Anda membuat blok baru ini, silakan <b>sorot dan salin (Ctrl+C atau Cmd+C)
-            kode dari editor SageMath Anda, lalu tempel (Ctrl+V atau Cmd+V) di blok Kode LaTeX yang baru</b>. Ini adalah cara manual yang sangat efektif untuk memindahkan kode Anda ke blok LaTeX untuk dokumentasi atau presentasi.
-            </li>
-            <li><strong>Tombol Hapus (🗑):</strong> Menghapus blok ini.</li>
-            </ul>
-
-            <p class="highlight">
-            Penggunaan SageMath ini adalah contoh nyata bagaimana Anda memanfaatkan <strong>cloud computing</strong>.
-            Perhitungan yang kompleks dilakukan di server jauh (di internet), bukan di komputer Anda, sehingga Anda bisa
-            menggunakan alat canggih ini tanpa perlu instalasi berat atau komputer berkemampuan tinggi. Cukup dengan
-            koneksi internet!
-            </p>
-        </details>
-    </section>
-
-    <div class="horizontal-menu">
-        <button class="btn" onclick="addTextBlock(this)">➕ Teks LaTeX</button>
-        <button class="btn" onclick="addMathliveBlock(this)">➕ MathLive</button>
-        <button class="btn" onclick="addSageCell(this)">➕ SageMath</button>
-        <button class="btn save-all-btn" id="saveBtn4">💾 Simpan Semua</button>
-        <button class="btn import-btn" data-target="importFile4">📂 Impor File</button>
-        <input type="file" id="importFile4" accept=".json" style="display:none" />
-        <button class="btn" onclick="localStorage.clear(); alert('Data lokal dibersihkan!')">🧹 Bersihkan Data</button>
-    </div>
+<div class="container" id="menu-utama">
+<h2><b>3. Menu Utama: Membuat Blok Baru</b></h2><hr>
+<section><details><summary class="judul-kolaborasi">✨ <b>Menu Utama: Membuat Blok Baru</b></summary>
+<p>Di akhir setiap bahasan, Anda akan melihat menu yang berisi tombol-tombol untuk menambahkan jenis blok yang berbeda ke area kerja utama Anda:</p>
+<ul align="justify">
+<li><strong>➕ Teks \(\LaTeX\)</strong>: Klik ini untuk menambahkan blok di mana Anda dapat menulis teks biasa dan notasi matematika menggunakan bahasa \(\LaTeX\). Ini ideal untuk membuat catatan, soal, atau penjelasan yang terstruktur dan terlihat profesional.</li>
+<li><strong>➕ MathLive</strong>: Tombol ini menambahkan blok dengan editor matematika visual. Anda bisa memasukkan rumus dan ekspresi matematika dengan mudah, seperti mengetik di editor persamaan, tanpa perlu tahu sintaks \(\LaTeX\).</li>
+<li><strong>➕ SageMath</strong>: Ini adalah blok paling canggih untuk melakukan perhitungan matematika. Anda dapat menulis dan menjalankan kode program menggunakan SageMath (berbasis Python) untuk memecahkan masalah aljabar, kalkulus, statistik, dan banyak lagi. Perhitungan ini dilakukan di "cloud" (server internet), jadi Anda tidak perlu menginstal perangkat lunak apa pun di komputer Anda. Disini disediakan pilihan <b><i>Language</i></b>: <b>Sage</b> atau <b>Python</b> silahkan anda bisa memilih bekerja dengan SageMath atau Python.</li>
+<li><strong>💾 Simpan Semua</strong>: Menyimpan seluruh sesi kerja Anda (semua blok dan isinya) ke sebuah file di komputer Anda (.json). Ini berguna jika Anda ingin memindahkan pekerjaan Anda ke komputer lain atau membuat cadangan.</li>
+<li><strong>📂 Impor File</strong>: Memuat sesi kerja yang sebelumnya Anda simpan dari file .json.</li>
+<li><strong>🧹 Bersihkan Data</strong>: Menghapus semua data sesi yang tersimpan di browser Anda. Gunakan ini jika Anda ingin memulai dari awal atau menghapus pekerjaan lama.</li>
+</ul>
+</details></section>
+<div class="horizontal-menu">
+<button class="btn" onclick="addTextBlock(this)">➕ Teks LaTeX</button>
+<button class="btn" onclick="addMathliveBlock(this)">➕ MathLive</button>
+<button class="btn" onclick="addSageCell(this)">➕ SageMath</button>
+<button class="btn save-all-btn" id="saveBtn3">💾 Simpan Semua</button>
+<button class="btn import-btn" data-target="importFile3">📂 Impor File</button>
+<input type="file" id="importFile3" accept=".json" style="display:none" />
+<button class="btn" onclick="localStorage.clear(); alert('Data lokal dibersihkan!')">🧹 Bersihkan Data</button>
+</div>
 </div>
 <hr>
 
+<div class="container" id="jenis-blok">
+<h2><b>4. Mengenal Berbagai Jenis Blok</b></h2>
+<section><details><summary class="judul-kolaborasi">✨ <b>Membuat Blok Baru</b></summary>
+<p>Setiap blok memiliki fungsi unik untuk pengalaman matematika Anda:</p>
+<h3>4.1. Blok Teks \(\LaTeX\)</h3>
+<p>Blok ini adalah kanvas Anda untuk menulis dan mempresentasikan matematika secara formal. Anda akan melihat dua mode utama:</p>
+<ul align="justify"><li><strong>Mode Edit:</strong> Ini adalah area tempat Anda mengetik teks dan kode \(\LaTeX\). Misalnya, Anda bisa mengetik <code>$\mathbf{A} = \begin{pmatrix} 1 &amp; 2 \\ 3 &amp; 4 \end{pmatrix}$</code> untuk mendefinisikan sebuah matriks, atau <code>$V = \text{span}\left\{ \mathbf{v}_1, \mathbf{v}_2 \right\}$</code> untuk menunjukkan ruang bentangan.</li>
+<li><strong>Mode Pratinjau:</strong> Setelah Anda mengetik, klik tombol "↔ Lihat Pratinjau" untuk melihat bagaimana notasi \(\LaTeX\) Anda dirender menjadi persamaan yang indah dan mudah dibaca oleh MathJax, seperti di buku teks. Anda bisa beralih kembali ke mode edit dengan tombol yang sama ("↔ Edit Teks").</li>
+<li><strong>Tombol Hapus (🗑):</strong> Menghapus blok ini dari halaman.</li></ul>
+<h3>4.2. Blok MathLive</h3>
+<p>Blok ini dirancang untuk kemudahan dan kecepatan. Jika Anda tidak terbiasa dengan \(\LaTeX\), ini adalah titik awal yang sempurna:</p>
+<ul align="justify"><li>Anda dapat mengetikkan ekspresi matematika secara langsung, dan MathLive akan secara otomatis memformatnya dengan benar. Contoh: Ketik <code>[1, 2; 3, 4]</code> dan MathLive akan mengubahnya menjadi \(\begin{bmatrix} 1 &amp; 2 \\ 3 &amp; 4 \end{bmatrix}\), atau ketik <code>det(A)</code> untuk \(\det(A)\). Anda juga bisa mengetik <code>x_1 + 2x_2 = 5</code> untuk sistem persamaan linier.</li><li>Ini sangat intuitif dan memberikan umpan balik visual langsung saat Anda membangun persamaan.</li><li><strong>Tombol Hapus (🗑):</strong> Menghapus blok ini.</li></ul>
+<h3>4.3. Blok SageMath</h3>
+<p>Ini adalah pusat komputasi Anda. Di sini, Anda dapat menggunakan kekuatan pemrograman dan matematika:</p>
+<ul align="justify">
+<li>Anda akan melihat area untuk mengetikkan kode. Misalnya, Anda bisa mengetik <code>%display latex</code> (untuk menampilkan <i>output</i> dalam format \(\LaTeX\)), lalu kode berikut untuk mendefinisikan matriks dan menghitung determinannya: <pre><code>A = Matrix([[1, 2], [3, 4]])
+print(A.det())</code></pre> Atau untuk mencari nilai <i>eigen</i> dari matriks: <pre><code>B = Matrix([[4, 1], [2, 3]])
+print(B.eigenvalues())</code></pre></li>
+<li>Klik tombol <strong>"Jalankan"</strong> (yang disediakan oleh SageMath) untuk mengeksekusi kode Anda dan melihat hasilnya di bawahnya.</li>
+<li><strong>Tombol "📚 Dokumentasi SageMath":</strong> Tautan langsung ke dokumentasi resmi SageMath untuk membantu Anda belajar lebih banyak tentang fungsi-fungsi Aljabar Linier yang tersedia (misalnya, operasi matriks, vektor, ruang vektor, transformasi linier).</li>
+<li><strong>Tombol "➕ Blok Kode \(\LaTeX\) Baru":</strong> Tombol ini akan menambahkan blok teks \(\LaTeX\) baru (dengan judul "Blok Kode \(\LaTeX\)") ke halaman Anda. Karena alasan keamanan teknis (yang melibatkan bagaimana <i>browser</i> berinteraksi dengan layanan <i>cloud</i> seperti SageMath), kode dari editor SageMath tidak dapat langsung disalin secara otomatis. Oleh karena itu, setelah Anda membuat blok baru ini, silakan <b>sorot dan salin (Ctrl+C atau Cmd+C) kode dari editor SageMath Anda, lalu tempel (Ctrl+V atau Cmd+V) di blok Kode LaTeX yang baru</b>. Ini adalah cara manual yang sangat efektif untuk memindahkan kode Anda ke blok LaTeX untuk dokumentasi atau presentasi.</li>
+<li><strong>Tombol Hapus (🗑):</strong> Menghapus blok ini.</li>
+</ul>
+<p class="highlight">Penggunaan SageMath ini adalah contoh nyata bagaimana Anda memanfaatkan <strong>cloud computing</strong>. Perhitungan yang kompleks dilakukan di server jauh (di internet), bukan di komputer Anda, sehingga Anda bisa menggunakan alat canggih ini tanpa perlu instalasi berat atau komputer berkemampuan tinggi. Cukup dengan koneksi internet!</p>
+</details></section>
+<div class="horizontal-menu">
+<button class="btn" onclick="addTextBlock(this)">➕ Teks LaTeX</button>
+<button class="btn" onclick="addMathliveBlock(this)">➕ MathLive</button>
+<button class="btn" onclick="addSageCell(this)">➕ SageMath</button>
+<button class="btn save-all-btn" id="saveBtn4">💾 Simpan Semua</button>
+<button class="btn import-btn" data-target="importFile4">📂 Impor File</button>
+<input type="file" id="importFile4" accept=".json" style="display:none" />
+<button class="btn" onclick="localStorage.clear(); alert('Data lokal dibersihkan!')">🧹 Bersihkan Data</button>
+</div>
+</div>
+<hr>
 
-<div class="container">
+<div class="container" id="keterkaitan">
 <h2><b>5. Bagaimana Semua Ini Saling Terkait dalam Pembelajaran?</b></h2>
-<section>
-<details>
-  <summary class="judul-kolaborasi">
-      ✨ <b>Keterkaitan dalam Pembelajaran</b>
-    </summary>
-            <h2></h2>
-            <p>
-              Laboratorium ini dirancang untuk mendukung cara belajar yang modern:
-            </p>
-            <ul>
-                <li>
-                  <strong>Belajar Formal (\(\LaTeX\)):</strong> Biasakan diri Anda dengan penulisan matematika standar.
-                </li>
-                <li>
-                  <strong>Eksplorasi Cepat (MathLive):</strong> Coba berbagai rumus tanpa hambatan sintaks, fokus pada ide.
-                </li>
-                <li>
-                  <strong>Komputasi dan Verifikasi (SageMath):</strong> Jalankan perhitungan kompleks, verifikasi
-                  jawaban Anda, atau lihat bagaimana fungsi berperilaku. Ini adalah jembatan ke dunia <strong>AI</strong>
-                  dan <strong>data science</strong>, di mana kemampuan untuk memprogram dan menganalisis secara komputasi
-                  sangatlah penting.
-                </li>
-                <li>
-                  <strong>Fleksibilitas:</strong> Anda dapat menggabungkan blok-blok ini. Misalnya, Anda bisa menghitung
-                  sesuatu di SageMath, lalu menyalin kode atau hasilnya ke blok Teks \(\LaTeX\) untuk dokumentasi atau ke blok
-                  MathLive untuk memodifikasi persamaan secara visual.
-                </li>
-                <li>
-                  <strong>Pembelajaran Berbasis Proyek:</strong> Anda bisa menggunakan editor ini untuk mengerjakan proyek
-                  matematika kecil, mendokumentasikan langkah-langkah, dan melakukan perhitungan, semuanya dalam satu
-                  lingkungan.
-                </li>
-            </ul>
-            <p>
-              Dengan alat ini, Anda tidak hanya belajar matematika, tetapi juga mengembangkan keterampilan komputasi
-              yang berharga untuk masa depan di era digital dan AI. Sehingga memahami matematika secara utuh "<b>teori,
-              aplikasi (real problem) dan komputasi menjadi satu kesatuan yang tak-terpisah</b>."
-            </p>
-</details>
-</section>
-   <div class="horizontal-menu">
-        <button class="btn" onclick="addTextBlock(this)">➕ Teks LaTeX</button>
-        <button class="btn" onclick="addMathliveBlock(this)">➕ MathLive</button>
-        <button class="btn" onclick="addSageCell(this)">➕ SageMath</button>
-        <button class="btn save-all-btn" id="saveBtn5">💾 Simpan Semua</button>
-        <button class="btn import-btn" data-target="importFile5">📂 Impor File</button>
-        <input type="file" id="importFile5" accept=".json" style="display:none" />
-        <button class="btn" onclick="localStorage.clear(); alert('Data lokal dibersihkan!')">🧹 Bersihkan Data</button>
-    </div>
+<section><details><summary class="judul-kolaborasi">✨ <b>Keterkaitan dalam Pembelajaran</b></summary>
+<p>Laboratorium ini dirancang untuk mendukung cara belajar yang modern:</p>
+<ul align="justify"><li><strong>Belajar Formal (\(\pmb{\LaTeX}\)):</strong> Biasakan diri Anda dengan penulisan matematika standar.</li><li><strong>Eksplorasi Cepat (MathLive):</strong> Coba berbagai rumus tanpa hambatan sintaks, fokus pada ide.</li><li><strong>Komputasi dan Verifikasi (SageMath):</strong> Jalankan perhitungan kompleks, verifikasi jawaban Anda, atau lihat bagaimana fungsi berperilaku. Ini adalah jembatan ke dunia <strong>AI</strong> dan <strong>data science</strong>, di mana kemampuan untuk memprogram dan menganalisis secara komputasi sangatlah penting.</li><li><strong>Fleksibilitas:</strong> Anda dapat menggabungkan blok-blok ini. Misalnya, Anda bisa menghitung sesuatu di SageMath, lalu menyalin kode atau hasilnya ke blok Teks \(\LaTeX\) untuk dokumentasi atau ke blok MathLive untuk memodifikasi persamaan secara visual.</li><li><strong>Pembelajaran Berbasis Proyek:</strong> Anda bisa menggunakan editor ini untuk mengerjakan proyek matematika kecil, mendokumentasikan langkah-langkah, dan melakukan perhitungan, semuanya dalam satu lingkungan.</li></ul>
+<p>Dengan alat ini, Anda tidak hanya belajar matematika, tetapi juga mengembangkan keterampilan komputasi yang berharga untuk masa depan di era digital dan AI. Sehingga memahami matematika secara utuh "<b>teori, aplikasi (real problem) dan komputasi menjadi satu kesatuan yang tak-terpisah</b>."</p>
+</details></section>
+<div class="horizontal-menu">
+<button class="btn" onclick="addTextBlock(this)">➕ Teks LaTeX</button>
+<button class="btn" onclick="addMathliveBlock(this)">➕ MathLive</button>
+<button class="btn" onclick="addSageCell(this)">➕ SageMath</button>
+<button class="btn save-all-btn" id="saveBtn5">💾 Simpan Semua</button>
+<button class="btn import-btn" data-target="importFile5">📂 Impor File</button>
+<input type="file" id="importFile5" accept=".json" style="display:none" />
+<button class="btn" onclick="localStorage.clear(); alert('Data lokal dibersihkan!')">🧹 Bersihkan Data</button>
+</div>
 </div>
 <hr>
 
+<div class="container" id="lembar-kerja">
+<h2><b>6. Lembar Kerja Mahasiswa</b></h2><hr>
+<section><details open><summary class="judul-kolaborasi">✨ <b>Lembar Kerja: Tujuan → Tebakan → Pengamatan → Refleksi</b></summary>
+<p>Lembar kerja ini adalah inti pedagogis halaman: sebelum menjalankan komputasi, tuliskan <b>tujuan</b> dan <b>tebakan awal</b> Anda; setelah komputasi, tuliskan <b>hasil pengamatan</b> dan <b>refleksi</b>. Isian tersimpan otomatis di peramban Anda.</p>
+<div style="display:grid;grid-template-columns:1fr 1fr;gap:14px;">
+<div><label for="ws-goal"><b>1) Tujuan:</b> apa yang ingin Anda selidiki?</label><textarea id="ws-goal" placeholder="Contoh: menyelidiki kapan SPL punya solusi tunggal."></textarea></div>
+<div><label for="ws-guess"><b>2) Tebakan awal:</b> dugaan Anda sebelum komputasi?</label><textarea id="ws-guess" placeholder="Contoh: jika determinan nol, maka solusi tidak tunggal."></textarea></div>
+<div><label for="ws-observe"><b>3) Pengamatan:</b> apa yang Anda lihat setelah menjalankan?</label><textarea id="ws-observe" placeholder="Contoh: matriks dengan baris nol menghasilkan solusi parametrik."></textarea></div>
+<div><label for="ws-reflect"><b>4) Refleksi:</b> apa yang Anda pelajari atau ubah dari tebakan?</label><textarea id="ws-reflect" placeholder="Contoh: tebakan saya benar untuk kasus persegi, tetapi perlu syarat tambahan."></textarea></div>
+</div>
+<p class="note" style="font-size:15px;margin-top:12px;">Catatan: isian lembar kerja disimpan di <i>localStorage</i> peramban ini. Tombol <b>💾 Simpan Semua</b> di menu di atas juga menyertakan isian lembar kerja dalam berkas JSON.</p>
+</details></section>
+<div class="horizontal-menu">
+<button class="btn" onclick="addTextBlock(this)">➕ Teks LaTeX</button>
+<button class="btn" onclick="addMathliveBlock(this)">➕ MathLive</button>
+<button class="btn" onclick="addSageCell(this)">➕ SageMath</button>
+<button class="btn save-all-btn" id="saveBtnWS">💾 Simpan Semua</button>
+<button class="btn import-btn" data-target="importFileWS">📂 Impor File</button>
+<input type="file" id="importFileWS" accept=".json" style="display:none" />
+<button class="btn" onclick="localStorage.clear(); alert('Data lokal dibersihkan!')">🧹 Bersihkan Data</button>
+</div>
+</div>
+<hr>
 
-
-<div class="container">
-<h2><b>6. Contoh-contoh Interaktif dalam SageMath Cell</b></h2>
-<section>
-<details>
-<summary class="judul-kolaborasi">
-✨ <b>Beberapa Kalkulator dalam SageMath</b>
-</summary>
-    <section>
-    <h2></h2>
-    <p>
-    Contoh berikut adalah hasil dari kode dalam SageMath suatu kalkulator menghitung sistem persamaan linier.
-    Untuk mengeksekusi tekan tombol <button>Aktifkan</button>.Anda bisa mengubah isian
-    <code>Persamaan i</code>, dimana <code>i=1,2,3</code> sesuai yang anda inginkan. Tekan
-    tombol Update untuk menampilkan hasil.
-    </p>
-    <div id="LinearSystemSolver">
-    <script type="text/x-sage">
+<div class="container" id="contoh-interaktif">
+<h2><b>7. Contoh-contoh Interaktif dalam SageMath Cell</b></h2>
+<section><details><summary class="judul-kolaborasi">✨ <b>Beberapa Kalkulator dalam SageMath</b></summary>
+<section><h2></h2>
+<p>Contoh berikut adalah hasil dari kode dalam SageMath suatu kalkulator menghitung sistem persamaan linier. 
+Untuk mengeksekusi tekan tombol <button>Aktifkan</button>. Anda bisa mengubah isian <code>Persamaan i</code>, 
+dimana <code>i=1,2,3</code> sesuai yang anda inginkan. Tekan tombol Update untuk menampilkan hasil.</p>
+<div id="LinearSystemSolver">
+<script type="text/x-sage">
 x, y, z = var('x y z')
 
 def parse_equation(raw_str, label, required=True):
@@ -923,7 +415,7 @@ def solve_linear_system(
             pretty_print(html("<p style='color:red;'>Persamaan tidak mengandung variabel yang dapat diselesaikan.</p>"))
             return
 
-        solutions = solve(equations, *relevant_vars)
+        solutions = solve(equations, relevant_vars)
 
         if solutions:
             pretty_print(html("<h3>Solusi Sistem Persamaan Linear:</h3>"))
@@ -937,240 +429,42 @@ def solve_linear_system(
                 pretty_print(html(f"$$ \\begin{{cases}} {items_latex} \\end{{cases}} $$"))
         else:
             pretty_print(html(
-                "<p>Sistem tidak memiliki solusi tunggal (mungkin tidak konsisten atau memiliki solusi tak hingga).</p>"
+                "<p style='color:red;'><b>Tidak ada solusi.</b> Sistem tidak konsisten.</p>"
             ))
 
     except ValueError as e:
         pretty_print(html(f"<p style='color:red;'>Kesalahan input: {e}</p>"))
     except Exception as e:
         pretty_print(html(f"<p style='color:red;'>Kesalahan tak terduga: {e}</p>"))
-    </script>
+</script>
 </div>
 <hr>
-    <p>
-     Selanjutnya kita berikan contoh membuat matriks random ukuran \(5\times 5\) yang elemen-elemennya di
-     \(\mathbb{Z}\), dan dihitung \(\det(A)\) serta polinomial kharakteristik dari \(A\).
-    </p>
-
-<!-- PERBAIKAN #3, #16: tidak ada duplikasi script, hanya satu div #matriks -->
-<div id="matriks">
-  <script type="text/x-sage">
-@interact
-def analisis_matriks(
-    n=slider(1, 8, 1, default=4, label="Ukuran n"),
-    batas=slider(1, 15, 1, default=5, label="Batas nilai"),
-    jenis=selector(["acak", "identitas", "segitiga"], default="acak", label="Jenis matriks"),
-    auto_update=False
-):
-    n = int(n)
-    batas = int(batas)
-
-    if jenis == "identitas":
-        A = identity_matrix(ZZ, n)
-    elif jenis == "segitiga":
-        A = matrix(ZZ, n, n, lambda i, j: randint(-batas, batas) if i <= j else 0)
-    else:
-        A = matrix(ZZ, n, n, lambda i, j: randint(-batas, batas))
-
-    d = A.det()
-    cp = A.charpoly("lambda")
-    p = cp.factor()
-
-    pretty_print(html(r"<b>Matriks \(A\) (\(%d\times%d\)):</b>" % (n, n)))
-    pretty_print(A)
-
-    pretty_print(html(r"<b>Polinomial karakteristik terfaktorisasi:</b>"))
-    pretty_print(p)
-
-    pretty_print(html(r"<b>Determinan:</b> \(\det(A) = %s\)" % latex(d)))
-
-    pretty_print(html(
-        r"<i>Cek: \(\det(A) = (-1)^{%d}\cdot p(0) = %s\)</i>"
-        % (n, latex((-1)^n * cp(0)))
-    ))
-  </script>
-</div>
-
-<hr>
-<p>
-Berikut kita berikan kalkulator menyeleslesaikan \(Ax=b\) menggunakan: <b>Bentuk Eselon Baris Tereduksi</b>.
-Kita bahas <b>langkah-langkah perubahan baris</b> yang terjadi di balik metode <code>.rref()</code>
-di SageMath.
-</p>
-<p>
-Proses untuk mengubah suatu matriks menjadi <b>bentuk eselon baris tereduksi
-(<i>Reduced Row Echelon Form</i> - RREF)</b> disebut <b>eliminasi Gauss-Jordan</b>.
-Ini melibatkan serangkaian <b>Operasi Baris Elementer (OBE)</b>.
-Ada tiga jenis OBE yang diizinkan:
-</p>
-<ol>
-<li>  <b>Menukar Dua Baris (Row Swap)</b></li>
-<li>  <b>Mengalikan Sebuah Baris dengan Skalar Bukan Nol (Scalar Multiplication)</b></li>
-<li>  <b>Menambahkan Kelipatan Satu Baris ke Baris Lain (Row Addition)</b></li>
+<p>Berikut kita berikan kalkulator menyelesaikan \(Ax=b\) menggunakan: <b>Bentuk Eselon Baris Tereduksi</b>. Kita bahas <b>langkah-langkah perubahan baris</b> yang terjadi di balik metode <code>.rref()</code> di SageMath.</p>
+<p>Proses untuk mengubah suatu matriks menjadi <b>bentuk eselon baris tereduksi (<i>Reduced Row Echelon Form</i> - RREF)</b> disebut <b>eliminasi Gauss-Jordan</b>. Ini melibatkan serangkaian <b>Operasi Baris Elementer (OBE)</b>. Ada tiga jenis OBE yang diizinkan:</p>
+<ol align="justify">
+<li><b>Menukar Dua Baris (Row Swap)</b></li>
+<li><b>Mengalikan Sebuah Baris dengan Skalar Bukan Nol (Scalar Multiplication)</b></li>
+<li><b>Menambahkan Kelipatan Satu Baris ke Baris Lain (Row Addition)</b></li>
 </ol>
-<p>
-Tujuannya adalah untuk mendapatkan matriks dalam bentuk RREF, yang memiliki properti berikut:
-</p>
-<ul>
-<li> Semua baris nol (jika ada) berada di bagian bawah matriks.</li>
-<li> "Angka 1 utama" (leading 1 atau pivot) dari setiap baris tak-nol berada di sebelah kanan angka 1 utama baris di atasnya.</li>
-<li> Setiap kolom yang mengandung angka 1 utama memiliki nol di semua posisi lain (di atas dan di bawah angka 1 utama tersebut).</li>
-</ul>
-<p>
-Mari kita lihat langkah-langkah umumnya:
-</p>
+<p>Tujuannya adalah untuk mendapatkan matriks dalam bentuk RREF, yang memiliki properti berikut:</p>
+<ul align="justify"><li>Semua baris nol (jika ada) berada di bagian bawah matriks.</li><li>"Angka 1 utama" (leading 1 atau pivot) dari setiap baris tak-nol berada di sebelah kanan angka 1 utama baris di atasnya.</li><li>Setiap kolom yang mengandung angka 1 utama memiliki nol di semua posisi lain (di atas dan di bawah angka 1 utama tersebut).</li></ul>
+<h3>Langkah-langkah Eliminasi Gauss-Jordan (OBE)</h3>
+<p>Eliminasi Gauss-Jordan dibagi menjadi dua fase utama:</p>
+<h4>Fase 1: Eliminasi Maju (Membentuk Eselon Baris - Row Echelon Form)</h4>
+<p>Tujuan fase ini adalah menciptakan angka 1 utama dan nol di bawahnya, bergerak dari kolom kiri ke kanan.</p>
+<ol align="justify"><li><b>Pilih Pivot untuk Kolom Pertama:</b> Cari baris pertama yang tidak nol. Jika elemen di posisi \((1,1)\) adalah nol, cari baris lain di bawahnya yang memiliki elemen tak-nol di kolom yang sama. Jika ditemukan: Tukar baris tersebut dengan baris pertama.</li>
+<li><b>Normalisasi Pivot Pertama menjadi 1:</b> Jika elemen pivot bukan 1, kalikan seluruh baris tersebut dengan kebalikan dari nilai pivot agar elemen pivot menjadi 1.</li>
+<li><b>Eliminasi Elemen di Bawah Pivot (Menjadi Nol):</b> Gunakan baris yang memiliki pivot (sekarang 1) untuk membuat semua elemen di bawah pivot tersebut menjadi nol.</li>
+<li><b>Ulangi untuk Kolom Berikutnya:</b> Pindah ke baris kedua, lalu cari pivot di kolom berikutnya. Ulangi langkah di atas.</li></ol>
+<p>Setelah fase 1 selesai, matriks Anda akan berada dalam <b>Bentuk Eselon Baris (<i>Row Echelon Form</i> - REF)</b>.</p>
 <hr>
-
-<h3> Langkah-langkah Eliminasi Gauss-Jordan (OBE)</h3>
-<p>
-Eliminasi Gauss-Jordan dibagi menjadi dua fase utama:
-</p>
-<h4> Fase 1: Eliminasi Maju (Membentuk Eselon Baris - Row Echelon Form)</h4>
-<p>
-Tujuan fase ini adalah menciptakan angka 1 utama dan nol di bawahnya, bergerak dari kolom kiri ke kanan.
-</p>
-<ol>
-<li> <b>Pilih Pivot untuk Kolom Pertama (yang bukan kolom konstanta):</b>
-    <ul>
-    <li> Cari baris pertama yang tidak nol. Jika elemen di posisi \((1,1)\) (baris 1, kolom 1) adalah nol,
-    cari baris lain di bawahnya yang memiliki elemen tak-nol di kolom yang sama.
-    </li>
-    <li> <b>Jika ditemukan</b>: Tukar baris tersebut dengan baris pertama. Ini disebut <b>operasi penukaran baris</b>.
-        <ul>
-        <li> <b>Contoh (Tukar \(B_1\) dan \(B_2\))</b>:
-            $$
-            \begin{pmatrix}
-            0 & 1 & 2 & | & 3 \\
-            1 & 2 & 3 & | & 4 \\
-            4 & 5 & 6 & | & 7
-            \end{pmatrix}
-            \xrightarrow{B_1 \leftrightarrow B_2}
-            \begin{pmatrix}
-            1 & 2 & 3 & | & 4 \\
-            0 & 1 & 2 & | & 3 \\
-            4 & 5 & 6 & | & 7
-            \end{pmatrix}
-            $$
-        </li>
-        </ul>
-    </li>
-    </ul>
-</li>
-<li> <b>Normalisasi Pivot Pertama menjadi 1:</b>
-    <ul>
-    <li> Jika elemen pivot (yang baru saja Anda pindahkan ke posisi \((1,1)\)) bukan 1,
-        <b>kalikan seluruh baris tersebut</b> dengan kebalikan dari nilai pivot agar elemen pivot menjadi 1.
-        Ini adalah <b>operasi perkalian skalar baris</b>.
-        <ul>
-        <li> <b>Contoh (Kalikan \(B_1\) dengan \(\frac{1}{2}\))</b>:
-            $$
-            \begin{pmatrix}
-            2 & 4 & 6 & | & 8 \\
-            0 & 1 & 2 & | & 3 \\
-            4 & 5 & 6 & | & 7
-            \end{pmatrix}
-            \xrightarrow{\frac{1}{2}B_1 \to B_1}
-            \begin{pmatrix}
-            1 & 2 & 3 & | & 4 \\
-            0 & 1 & 2 & | & 3 \\
-            4 & 5 & 6 & | & 7
-            \end{pmatrix}
-            $$
-        </li>
-        </ul>
-    </ul>
-</li>
-<li> <b>Eliminasi Elemen di Bawah Pivot (Menjadi Nol):</b>
-    <ul>
-    <li> Gunakan baris yang memiliki pivot (sekarang 1) untuk membuat semua elemen di bawah pivot tersebut menjadi nol.</li>
-    <li>Lakukan <b>operasi penambahan baris</b>: Tambahkan kelipatan yang sesuai dari baris pivot ke baris-baris di bawahnya.</li>
-        <ul>
-        <li><b>Contoh (\(B_3 - 4B_1 \to B_3\))</b>:
-            $$
-            \begin{pmatrix}
-            1 & 2 & 3 & | & 4 \\
-            0 & 1 & 2 & | & 3 \\
-            4 & 5 & 6 & | & 7
-            \end{pmatrix}
-            \xrightarrow{B_3 - 4B_1 \to B_3}
-            \begin{pmatrix}
-            1 & 2 & 3 & | & 4 \\
-            0 & 1 & 2 & | & 3 \\
-            0 & -3 & -6 & | & -9
-            \end{pmatrix}
-            $$
-        </li>
-        </ul>
-    </ul>
-</li>
-<li> <b>Ulangi untuk Kolom Berikutnya:</b>
-    <ul>
-    <li>Pindah ke baris kedua, lalu cari pivot di kolom berikutnya (kolom 2). Ulangi langkah 1-3 untuk kolom ini,
-    pastikan Anda hanya menggunakan baris di bawah baris saat ini.</li>
-    <li>Terus lakukan ini sampai semua kolom matriks koefisien (kecuali kolom konstanta) memiliki pivot 1
-    dengan nol di bawahnya.
-    </li>
-    </ul>
-</li>
-</ol>
-<p>
-Setelah fase 1 selesai, matriks Anda akan berada dalam <b>Bentuk Eselon Baris (<i>Row Echelon Form</i> - REF)</b>.
-</p>
-<hr>
-
 <h4>Fase 2: Eliminasi Mundur (Membentuk Eselon Baris Tereduksi - <i>Reduced Row Echelon Form</i>)</h4>
-<p>
-Tujuan fase ini adalah membuat nol di atas setiap angka 1 utama, bergerak dari kanan ke kiri.
-</p>
-<ol>
-<li> <b>Pilih Pivot Terakhir:</b>
-    <ul>
-    <li> Mulai dari angka 1 utama di baris terakhir (paling bawah) yang tidak nol.</li>
-    </ul>
-</li>
-<li> <b>Eliminasi Elemen di Atas Pivot (Menjadi Nol):</b>
-    <ul>
-    <li> Gunakan baris yang memiliki pivot ini untuk membuat semua elemen di atas pivot tersebut menjadi nol.</li>
-    <li> Lakukan <b>operasi penambahan baris</b>: Tambahkan kelipatan yang sesuai dari baris pivot ke baris-baris di atasnya.
-        <ul>
-        <li> <b>Contoh (jika pivot di (2,2) adalah 1, dan kita ingin nol di (1,2))</b>:
-            $$
-            \begin{pmatrix}
-            1 & 2 & 3 & | & 4 \\
-            0 & 1 & 2 & | & 3 \\
-            0 & 0 & 0 & | & 0
-            \end{pmatrix}
-            \xrightarrow{R_1 - 2R_2 \to R_1}
-            \begin{pmatrix}
-            1 & 0 & -1 & | & -2 \\
-            0 & 1 & 2 & | & 3 \\
-            0 & 0 & 0 & | & 0
-            \end{pmatrix}
-            $$
-        </li>
-        </ul>
-    </ul>
-</li>
-<li> <b>Ulangi untuk Pivot Sebelumnya:</b>
-    <ul>
-    <li> Pindah ke angka 1 utama di baris di atasnya (bergerak ke kiri dan ke atas). Ulangi langkah 2 untuk pivot ini.</li>
-    <li>Terus lakukan ini sampai semua kolom yang memiliki angka 1 utama memiliki nol di atas dan di bawah angka 1 utama
-     tersebut.
-     </li>
-    </ul>
-</li>
-</ol>
-<p>
-Setelah fase 2 selesai, matriks Anda akan berada dalam <b>Bentuk Eselon Baris Tereduksi (RREF)</b>.
-Dari bentuk ini, solusi sistem persamaan linear dapat langsung dibaca, atau jika ada baris nol yang
-tidak konsisten (0 = tak-nol), berarti tidak ada solusi.
-</p>
-<p>
-SageMath <code>.rref()</code> melakukan semua langkah ini secara internal, sehingga Anda tidak
-perlu mengkodekannya sendiri. Ini sangat efisien dan akurat!
-</p>
-<div id="nonlin">
-<script type="text/x-sage">
+<p>Tujuan fase ini adalah membuat nol di atas setiap angka 1 utama, bergerak dari kanan ke kiri.</p>
+<ol align="justify"><li><b>Pilih Pivot Terakhir:</b> Mulai dari angka 1 utama di baris terakhir yang tidak nol.</li><li><b>Eliminasi Elemen di Atas Pivot (Menjadi Nol):</b> Gunakan baris yang memiliki pivot ini untuk membuat semua elemen di atas pivot tersebut menjadi nol.</li><li><b>Ulangi untuk Pivot Sebelumnya:</b> Pindah ke angka 1 utama di baris di atasnya. Ulangi langkah di atas.</li></ol>
+<p>Setelah fase 2 selesai, matriks Anda akan berada dalam <b>Bentuk Eselon Baris Tereduksi (RREF)</b>. Dari bentuk ini, solusi sistem persamaan linear dapat langsung dibaca, atau jika ada baris nol yang tidak konsisten (0 = tak-nol), berarti tidak ada solusi.</p>
+<p>SageMath <code>.rref()</code> melakukan semua langkah ini secara internal, sehingga Anda tidak perlu mengkodekannya sendiri. Ini sangat efisien dan akurat!</p>
+
+<div id="nonlin"><script type="text/x-sage">
 x, y, z = var('x y z')
 
 def parse_equation(raw_str, label, required=True):
@@ -1191,13 +485,11 @@ def parse_equation(raw_str, label, required=True):
     rhs = SR(rhs_str)
     return lhs == rhs
 
-
 def to_expr(val):
     """Konversi apa pun (Rational, Integer, int) ke Expression simbolik."""
     if isinstance(val, sage.symbolic.expression.Expression):
         return val
     return SR(val)
-
 
 @interact
 def solve_linear_system_rref(
@@ -1386,538 +678,567 @@ def solve_linear_system_rref(
         pretty_print(html(f"<p style='color:red;'><b>Kesalahan input:</b> {e}</p>"))
     except Exception as e:
         pretty_print(html(f"<p style='color:red;'><b>Kesalahan tak terduga:</b> {e}</p>"))
-</script>
-</div>
+</script></div>
 <hr>
-
 <h2>🎓 Eliminasi Gauss</h2>
-<details>
-  <summary class="judul-kolaborasi">
-    ✨ <b>Program Interaktif Eliminasi Gauss</b>
-    </summary>
-<p>
-Program interaktif berikut adalah alat bantu yang dirancang untuk mempermudah pemahaman kita tentang
-<b>Eliminasi Gauss</b> dalam penyelesaian sistem persamaan linear. Kita dapat memasukkan matriks
-koefisien ($A$) dan vektor konstanta ($b$) dari sistem yang ingin kita selesaikan. Uniknya, program
-ini menawarkan opsi untuk menampilkan setiap langkah eliminasi secara detail, dan yang terpenting,
-semua perhitungan dilakukan menggunakan <b>pecahan (bilangan rasional)</b>. Pendekatan ini menjamin
-keakuratan hasil dengan menghindari kesalahan pembulatan yang sering terjadi pada bilangan desimal.
-</p>
-
-<h3> Fungsi Penampil Matriks Diperbesar </h3>
-<p>
-Ada sebuah fungsi inti dalam program yang bertanggung jawab untuk menampilkan <b>matriks diperbesar ($[A|b]$)</b>.
-Fungsi ini mengambil matriks koefisien ($A$) dan vektor konstanta ($b$) sebagai input. Kemudian, ia akan memformat
-matriks tersebut ke dalam representasi $\LaTeX$ yang standar dan mudah dibaca, lengkap dengan garis vertikal yang
-memisahkan matriks $A$ dari vektor $b$. Tampilan ini sangat membantu untuk memvisualisasikan sistem persamaan
-linear dalam bentuk matriks.
-</p>
-
-<h3> Fungsi Interaktif Utama: Penyelesaian Sistem Linear</h3>
-<p>
-Bagian utama program ini merupakan antarmuka interaktif yang mengelola seluruh proses Eliminasi Gauss.
-</p>
-<p>
-Pengguna berinteraksi dengan program melalui beberapa input:
-</p>
-<ul>
-<li> <b>Matriks A:</b> Input teks untuk matriks koefisien ($A$), dengan contoh format seperti <code>[[2,1,1],[2,3,1],[1,-1,2]]</code>.</li>
-<li> <b>Vektor b:</b> Input teks untuk vektor konstanta ($b$), dengan contoh format seperti <code>[2,5,3]</code>.</li>
-<li> <b>Tampilkan Langkah Eliminasi?:</b> Sebuah kotak centang yang memungkinkan pengguna untuk melihat setiap tahapan
-    Eliminasi Gauss secara bertahap.</li>
-</ul>
-<p>
-Sebelum memulai perhitungan, program akan <b>memvalidasi input</b> kita. Matriks $A$ dan vektor $b$ yang dimasukkan
-akan dikonversi menjadi objek matriks dan vektor dalam <b>lapangan bilangan rasional ($\mathbb{Q}$)</b>. Penggunaan
-$\mathbb{Q}$ ini krusial karena memastikan bahwa semua perhitungan, bahkan pembagian sekalipun, akan menghasilkan
-pecahan yang presisi, bukan aproksimasi desimal yang bisa menyebabkan galat pembulatan. Jika format input tidak valid,
-program akan menampilkan pesan kesalahan.
-</p>
-<p>
-Setelah input berhasil divalidasi, program akan menampilkan kembali <b>sistem persamaan linear awal</b> dalam
-bentuk aljabar yang familiar, misalnya $2x_1 + x_2 + x_3 = 2$. Selanjutnya, <b>matriks diperbesar awal $[A|b]$</b>
-juga akan ditampilkan, memberikan representasi visual dari sistem yang akan dipecahkan.
-</p>
-
-<h4> Langkah-langkah Eliminasi Gauss (Opsional)</h4>
-<p>
-Jika kita memilih untuk menampilkan langkah-langkah eliminasi, program akan memulai proses <b>Eliminasi Maju</b>
-untuk mengubah matriks diperbesar menjadi <b>bentuk eselon baris</b>. Proses ini melibatkan serangkaian <b>
-baris elementer</b>:
-</p>
-<ol>
-<li> <b>Pemilihan Pivot:</b> Program berfokus pada elemen diagonal utama sebagai "pivot" potensial.</li>
-<li> <b>Penanganan Pivot Nol:</b> Jika elemen pivot saat ini bernilai nol, program akan mencari baris di
-    bawahnya yang memiliki entri tak-nol pada kolom yang sama. Jika ditemukan, kedua baris tersebut akan
-    <b>ditukar posisinya</b>. Program akan menampilkan pesan yang menjelaskan pertukaran ini dan menampilkan
-    kembali matriks yang telah diperbarui.
-</li>
-<li> <b>Eliminasi Elemen di Bawah Pivot:</b> Untuk setiap baris di bawah baris pivot saat ini, program akan
-    menghitung faktor (<code>f</code>) yang diperlukan. Faktor ini adalah nilai yang, ketika dikalikan dengan baris pivot
-    dan ditambahkan ke baris target, akan membuat elemen di bawah pivot menjadi nol. Operasi baris elementer ini,
-    yaitu <b>menambahkan kelipatan satu baris ke baris lain</b>, akan secara sistematis menciptakan nol di bawah
-    setiap pivot. Setelah setiap operasi, program akan menampilkan pesan yang menjelaskan operasi baris yang baru
-    saja dilakukan dan menunjukkan matriks diperbesar yang diperbarui.
-</li>
-</ol>
-<p>
-Setelah Eliminasi Maju selesai, program akan menampilkan <b>matriks diperbesar akhir</b> yang sudah dalam bentuk
-eselon baris atau mendekati bentuk eselon baris.
-</p>
-
+<details><summary class="judul-kolaborasi">✨ <b>Program Interaktif Eliminasi Gauss</b></summary>
+<p>Program interaktif berikut adalah alat bantu yang dirancang untuk mempermudah pemahaman kita tentang <b>Eliminasi Gauss</b> dalam penyelesaian sistem persamaan linear. Kita dapat memasukkan matriks koefisien ($A$) dan vektor konstanta ($b$) dari sistem yang ingin kita selesaikan. Uniknya, program ini menawarkan opsi untuk menampilkan setiap langkah eliminasi secara detail, dan yang terpenting, semua perhitungan dilakukan menggunakan <b>pecahan (bilangan rasional)</b>. Pendekatan ini menjamin keakuratan hasil dengan menghindari kesalahan pembulatan yang sering terjadi pada bilangan desimal.</p>
+<h3>Fungsi Penampil Matriks Diperbesar</h3>
+<p>Ada sebuah fungsi inti dalam program yang bertanggung jawab untuk menampilkan <b>matriks diperbesar ($[A|b]$)</b>. Fungsi ini mengambil matriks koefisien ($A$) dan vektor konstanta ($b$) sebagai input. Kemudian, ia akan memformat matriks tersebut ke dalam representasi $\LaTeX$ yang standar dan mudah dibaca, lengkap dengan garis vertikal yang memisahkan matriks $A$ dari vektor $b$. Tampilan ini sangat membantu untuk memvisualisasikan sistem persamaan linear dalam bentuk matriks.</p>
+<h3>Fungsi Interaktif Utama: Penyelesaian Sistem Linear</h3>
+<p>Bagian utama program ini merupakan antarmuka interaktif yang mengelola seluruh proses Eliminasi Gauss.</p>
+<p>Pengguna berinteraksi dengan program melalui beberapa input:</p>
+<ul align="justify"><li><b>Matriks A:</b> Input teks untuk matriks koefisien ($A$), dengan contoh format seperti <code>[[2,1,1],[2,3,1],[1,-1,2]]</code>.</li><li><b>Vektor b:</b> Input teks untuk vektor konstanta ($b$), dengan contoh format seperti <code>[2,5,3]</code>.</li><li><b>Tampilkan Langkah Eliminasi?:</b> Sebuah kotak centang yang memungkinkan pengguna untuk melihat setiap tahapan Eliminasi Gauss secara bertahap.</li></ul>
+<p>Sebelum memulai perhitungan, program akan <b>memvalidasi input</b> kita. Matriks $A$ dan vektor $b$ yang dimasukkan akan dikonversi menjadi objek matriks dan vektor dalam <b>lapangan bilangan rasional ($\mathbb{Q}$)</b>. Penggunaan $\mathbb{Q}$ ini krusial karena memastikan bahwa semua perhitungan, bahkan pembagian sekalipun, akan menghasilkan pecahan yang presisi, bukan aproksimasi desimal yang bisa menyebabkan galat pembulatan. Jika format input tidak valid, program akan menampilkan pesan kesalahan.</p>
+<p>Setelah input berhasil divalidasi, program akan menampilkan kembali <b>sistem persamaan linear awal</b> dalam bentuk aljabar yang familiar, misalnya $2x_1 + x_2 + x_3 = 2$. Selanjutnya, <b>matriks diperbesar awal $[A|b]$</b> juga akan ditampilkan, memberikan representasi visual dari sistem yang akan dipecahkan.</p>
+<h4>Langkah-langkah Eliminasi Gauss (Opsional)</h4>
+<p>Jika kita memilih untuk menampilkan langkah-langkah eliminasi, program akan memulai proses <b>Eliminasi Maju</b> untuk mengubah matriks diperbesar menjadi <b>bentuk eselon baris</b>. Proses ini melibatkan serangkaian <b>baris elementer</b>:</p>
+<ol align="justify"><li><b>Pemilihan Pivot:</b> Program berfokus pada elemen diagonal utama sebagai "pivot" potensial.</li><li><b>Penanganan Pivot Nol:</b> Jika elemen pivot saat ini bernilai nol, program akan mencari baris di bawahnya yang memiliki entri tak-nol pada kolom yang sama. Jika ditemukan, kedua baris tersebut akan <b>ditukar posisinya</b>.</li><li><b>Eliminasi Elemen di Bawah Pivot:</b> Untuk setiap baris di bawah baris pivot saat ini, program akan menghitung faktor (<code>f</code>) yang diperlukan. Faktor ini adalah nilai yang, ketika dikalikan dengan baris pivot dan ditambahkan ke baris target, akan membuat elemen di bawah pivot menjadi nol.</li></ol>
+<p>Setelah Eliminasi Maju selesai, program akan menampilkan <b>matriks diperbesar akhir</b> yang sudah dalam bentuk eselon baris atau mendekati bentuk eselon baris.</p>
 <h4>Analisis Solusi</h4>
-<p>
-Bagian terakhir program adalah <b>analisis solusi</b> dari sistem persamaan linear yang telah direduksi.
-Program akan mengekstrak matriks koefisien ($A_{red}$) dan vektor konstanta ($b_{red}$) dari matriks
-diperbesar yang telah dimodifikasi.
-</p>
-<p>
-Kemudian, program akan mencoba menyelesaikan sistem persamaan linear yang baru ini.
-</p>
-<ul>
-<li> Jika <b>solusi tunggal</b> ditemukan, program akan menampilkannya dalam format kamus, misalnya $\{x_1: 1, x_2: 0, x_3: 1\}$.</li>
-<li>Jika sistem <b>tidak memiliki solusi tunggal</b> (misalnya, sistem tak tentu dengan banyak solusi atau sistem
-  inkonsisten tanpa solusi), program akan menampilkan pesan yang relevan seperti "Tidak ada solusi tunggal.
-  Sistem mungkin tak tentu atau tidak konsisten." Ini terjadi jika ada baris yang mengarah pada kontradiksi
-  (contohnya, $0 = 1$) atau jika ada variabel bebas.
-</li>
-</ul>
-<p>
-Program ini secara keseluruhan memberikan representasi visual dan langkah-demi-langkah yang jelas tentang bagaimana
-Eliminasi Gauss diterapkan untuk menemukan solusi sistem persamaan linear, dengan penekanan pada akurasi komputasi
-menggunakan bilangan rasional. Klik tombol <button>aktifkan</button> untuk menjalankan program.
-</p>
-<div id="lucu3d">
-<script type="text/x-sage">
+<p>Bagian terakhir program adalah <b>analisis solusi</b> dari sistem persamaan linear yang telah direduksi. Program akan mengekstrak matriks koefisien ($A_{red}$) dan vektor konstanta ($b_{red}$) dari matriks diperbesar yang telah dimodifikasi. Kemudian, program akan mencoba menyelesaikan sistem persamaan linear yang baru ini.</p>
+<ul align="justify"><li>Jika <b>solusi tunggal</b> ditemukan, program akan menampilkannya dalam format kamus, misalnya $\{x_1: 1, x_2: 0, x_3: 1\}$.</li><li>Jika sistem <b>tidak memiliki solusi tunggal</b> (misalnya, sistem tak tentu dengan banyak solusi atau sistem inkonsisten tanpa solusi), program akan menampilkan pesan yang relevan seperti "Tidak ada solusi tunggal. Sistem mungkin tak tentu atau tidak konsisten." Ini terjadi jika ada baris yang mengarah pada kontradiksi (contohnya, $0 = 1$) atau jika ada variabel bebas.</li></ul>
+<p>Program ini secara keseluruhan memberikan representasi visual dan langkah-demi-langkah yang jelas tentang bagaimana Eliminasi Gauss diterapkan 
+untuk menemukan solusi sistem persamaan linear, dengan penekanan pada akurasi komputasi menggunakan bilangan rasional. 
+Klik tombol <button>aktifkan</button> untuk menjalankan program. Untuk melihat hasil komputasi secara lengkap klik tanda 
+<b>kotak</b> (<b>box</b>) $\square$ yang tersedia!</p>
+<div id="lucu3d"><script type="text/x-sage">
 # PERBAIKAN #10: guard untuk matriks kosong
 def tampilkan_matriks_perbesar(A, b):
     nrows = A.nrows()
     ncols = A.ncols()
     if ncols == 0:
-        latex_str = r'$$ \left[ \begin{array}{c} '
-        latex_str += r' \\ '.join(str(b[i]) for i in range(nrows))
-        latex_str += r' \end{array} \right] $$'
-        display(html(latex_str))
+        baris_b = r' \\ '.join(latex(b[i]) for i in range(nrows))
+        latex_str = rf'$$ \left[ \begin{{array}}{{c}} {baris_b} \end{{array}} \right] $$'
+        pretty_print(html(latex_str))
         return
-    latex_str = r'$$ \left[ \begin{array}{%s|c} ' % ('r'*ncols)
+
+    col_format = 'r' * ncols
+    rows_latex = []
     for i in range(nrows):
-        baris_A = ' & '.join(f'{A[i,j]}' for j in range(ncols))
-        latex_str += f'{baris_A} & {b[i]} \\\\ '
-    latex_str += r'\end{array} \right] $$'
-    display(html(latex_str))
+        baris_A = ' & '.join(latex(A[i, j]) for j in range(ncols))
+        rows_latex.append(f'{baris_A} & {latex(b[i])}')
+
+    body_latex = r' \\ '.join(rows_latex)
+    latex_str = rf'$$ \left[ \begin{{array}}{{{col_format}|c}} {body_latex} \end{{array}} \right] $$'
+    pretty_print(html(latex_str))
+
+def format_kolom_latex(entries):
+    isi = r' \\ '.join(latex(val) for val in entries)
+    return rf"\left[ \begin{{array}}{{r}} {isi} \end{{array}} \right]"
+
+# Algoritma Eliminasi Gauss (maju ke bentuk eselon baris) dengan pivot per kolom
+def gauss_elimination(A, b, tampilkan=False):
+    M = A.augment(b)
+    nrows = M.nrows()
+    nvars = A.ncols()
+    pivot_row = 0
+
+    for col in range(nvars):
+        sel = None
+        for r in range(pivot_row, nrows):
+            if M[r, col] != 0:
+                sel = r
+                break
+        if sel is None:
+            continue
+
+        if sel != pivot_row:
+            M.swap_rows(pivot_row, sel)
+            if tampilkan:
+                pretty_print(html(f"<p>Tukar baris {pivot_row + 1} dengan baris {sel + 1}:</p>"))
+                tampilkan_matriks_perbesar(M[:, :-1], M.column(-1))
+
+        for r in range(pivot_row + 1, nrows):
+            if M[r, col] != 0:
+                f = -M[r, col] / M[pivot_row, col]
+                M.add_multiple_of_row(r, pivot_row, f)
+                if tampilkan:
+                    pretty_print(html(
+                        rf"<p>Baris {r + 1} + \(\left({latex(f)}\right)\) \(\times\) baris {pivot_row + 1}:</p>"
+                    ))
+                    tampilkan_matriks_perbesar(M[:, :-1], M.column(-1))
+
+        pivot_row += 1
+        if pivot_row >= nrows:
+            break
+
+    return M
+
+def substitusi_balik_parametrik(A_echelon, b_echelon, variables):
+    nrows = A_echelon.nrows()
+    ncols = A_echelon.ncols()
+
+    # Identifikasi kolom pivot pada matriks eselon baris
+    pivot_cols = []
+    pivot_row_for_col = {}
+    for r in range(nrows):
+        for c in range(ncols):
+            if A_echelon[r, c] != 0:
+                pivot_cols.append(c)
+                pivot_row_for_col[c] = r
+                break
+
+    free_cols = [c for c in range(ncols) if c not in pivot_cols]
+    params = tuple(
+        var(f't{k+1}', latex_name=f't_{{{k+1}}}')
+        for k in range(len(free_cols))
+    )
+    free_to_param = {col: params[idx] for idx, col in enumerate(free_cols)}
+
+    # Bentuk representasi vektor: x = x_p + sum(t_k * v_k)
+    xp = [QQ(0)] * ncols
+    vk_list = {fc: [QQ(0)] * ncols for fc in free_cols}
+    for fc in free_cols:
+        vk_list[fc][fc] = QQ(1)
+
+    # Substitusi balik dari pivot terbawah ke teratas
+    for c in reversed(pivot_cols):
+        row_idx = pivot_row_for_col[c]
+        piv = A_echelon[row_idx, c]
+
+        # Bagian konstanta x_p[c]
+        val_p = b_echelon[row_idx]
+        for j in range(c + 1, ncols):
+            val_p -= A_echelon[row_idx, j] * xp[j]
+        xp[c] = val_p / piv
+
+        # Bagian koefisien setiap parameter bebas fc
+        for fc in free_cols:
+            val_k = QQ(0)
+            for j in range(c + 1, ncols):
+                val_k -= A_echelon[row_idx, j] * vk_list[fc][j]
+            vk_list[fc][c] = val_k / piv
+
+    ordered_exprs = []
+    for c in range(ncols):
+        expr = SR(xp[c])
+        for idx, fc in enumerate(free_cols):
+            if vk_list[fc][c] != 0:
+                expr += vk_list[fc][c] * params[idx]
+        ordered_exprs.append(expr)
+
+    lines_latex = [f"{latex(variables[c])} = {latex(ordered_exprs[c])}" for c in range(ncols)]
+    sys_latex = r" \\ ".join(lines_latex)
+
+    vec_terms = [format_kolom_latex(xp)]
+    for idx, fc in enumerate(free_cols):
+        vec_terms.append(rf"{latex(params[idx])} \, {format_kolom_latex(vk_list[fc])}")
+
+    lhs_vec = format_kolom_latex(variables)
+    rhs_vec = " + ".join(vec_terms)
+    vec_latex = rf"{lhs_vec} = {rhs_vec}"
+
+    return sys_latex, vec_latex, params, ordered_exprs
+
+def tampilkan_verifikasi_ax(A, b, x_entries, is_symbolic=False):
+    pretty_print(html(r"<h4><b>Verifikasi Substitusi ke \(A\mathbf{x} = \mathbf{b}\):</b></h4>"))
+    hasil_baris = []
+    cocok = True
+
+    for i in range(A.nrows()):
+        if is_symbolic:
+            suku = sum(SR(A[i, j]) * SR(x_entries[j]) for j in range(A.ncols()))
+            suku_sederhana = simplify_full(suku)
+            if bool(simplify_full(suku_sederhana - SR(b[i])) != 0):
+                cocok = False
+        else:
+            suku_sederhana = sum(QQ(A[i, j]) * QQ(x_entries[j]) for j in range(A.ncols()))
+            if suku_sederhana != QQ(b[i]):
+                cocok = False
+        hasil_baris.append(suku_sederhana)
+
+    lhs_latex = format_kolom_latex(hasil_baris)
+    rhs_latex = format_kolom_latex(b)
+    pretty_print(html(rf"$$ A\mathbf{{x}} = {lhs_latex}, \quad \mathbf{{b}} = {rhs_latex} $$"))
+
+    if cocok:
+        pretty_print(html(r'<span style="color:green;"><b>✔ Terverifikasi: \(A\mathbf{x} = \mathbf{b}\) terpenuhi.</b></span>'))
+    else:
+        pretty_print(html(r'<span style="color:red;"><b>✘ Peringatan: hasil substitusi tidak cocok dengan \(\mathbf{b}\).</b></span>'))
 
 @interact
-def SistemLinear(M_A = input_box(default='[(2,1,1),(2,3,1),(1,-1,2)]', label='Matriks A', type=str),
-                 M_b = input_box(default='[2,5,3]', label='Vektor b', type=str),
-                 tampilkan_langkah = checkbox(False, label='Tampilkan Langkah Eliminasi?')):
-
+def SistemLinear(
+    M_A=input_box(default='[(2,1,1),(2,3,1),(1,-1,2)]', label='Matriks A', type=str),
+    M_b=input_box(default='[2,5,3]', label='Vektor b', type=str),
+    tampilkan_langkah=checkbox(False, label='Tampilkan Langkah Eliminasi?')
+):
     try:
-        A = matrix(QQ, eval(M_A))
-        b = vector(QQ, eval(M_b))
-    except:
-        display(html('<span style="color:red"> Format input tidak valid. Contoh matriks: [[1,2],[3,4]] dan vektor: [5,6]</span>'))
+        A = matrix(QQ, sage_eval(M_A))
+        b = vector(QQ, sage_eval(M_b))
+    except Exception:
+        pretty_print(html('<span style="color:red">❌ Format input tidak valid. Contoh matriks: [[1,2],[3,4]] dan vektor: [5,6]</span>'))
         return
 
     nvars = A.ncols()
     neqs = A.nrows()
-    # PERBAIKAN #9: pastikan variables selalu tuple
-    variables = var(','.join(f'x{i+1}' for i in range(nvars)))
-    if nvars == 1:
-        variables = (variables,)
 
-    display(html('<h3><b>Sistem Persamaan Linear:</b></h3>'))
+    if nvars == 0 or neqs == 0:
+        pretty_print(html('<span style="color:red">❌ Matriks A dan vektor b tidak boleh kosong.</span>'))
+        return
+
+    if len(b) != neqs:
+        pretty_print(html('<span style="color:red">❌ Jumlah baris matriks A harus sama dengan panjang vektor b.</span>'))
+        return
+
+    variables = tuple(
+        var(f'x{i+1}', latex_name=f'x_{{{i+1}}}')
+        for i in range(nvars)
+    )
+
+    pretty_print(html('<h3><b>Sistem Persamaan Linear:</b></h3>'))
     for row, val in zip(A, b):
-        show(sum(c*v for c,v in zip(row, variables)) == val)
+        show(sum(c * v for c, v in zip(row, variables)) == val)
 
-    display(html('<h3><b>Matriks Diperbesar [A | b]:</b></h3>'))
+    pretty_print(html(r'<h3><b>Matriks Diperbesar \([A \mid b]\):</b></h3>'))
     tampilkan_matriks_perbesar(A, b)
 
-    if tampilkan_langkah:
-        display(html('<h3><b>Langkah-Langkah Eliminasi Gauss:</b></h3>'))
-        M_red = A.augment(b)
+    M = gauss_elimination(A, b, tampilkan=tampilkan_langkah)
 
-        for i in range(min(neqs, nvars)):
-            if M_red[i,i] == 0:
-                for k in range(i+1, neqs):
-                    if M_red[k,i] != 0:
-                        M_red.swap_rows(i, k)
-                        display(html(f'Tukar baris {i+1} dengan baris {k+1}'))
-                        tampilkan_matriks_perbesar(M_red[:, :-1], M_red.column(-1))
-                        break
+    pretty_print(html(r'<h3><b>Matriks Eselon Baris Setelah Eliminasi Gauss \([A \mid b]\):</b></h3>'))
+    tampilkan_matriks_perbesar(M[:, :-1], M.column(-1))
 
-            for j in range(i+1, neqs):
-                if M_red[j,i] != 0:
-                    f = -M_red[j,i]/M_red[i,i]
-                    M_red.add_multiple_of_row(j, i, f)
-                    display(html(f'Baris {j+1} + ({f}) × baris {i+1}'))
-                    tampilkan_matriks_perbesar(M_red[:, :-1], M_red.column(-1))
+    A_ech = M[:, :-1]
+    b_ech = M.column(-1)
 
-        display(html('<h3><b>Matriks Setelah Eliminasi [A | b]:</b></h3>'))
-        tampilkan_matriks_perbesar(M_red[:, :-1], M_red.column(-1))
+    tidak_konsisten = any(
+        all(A_ech[i, j] == 0 for j in range(nvars)) and b_ech[i] != 0
+        for i in range(neqs)
+    )
 
-        A_red = M_red[:, :-1]
-        b_red = M_red.column(-1)
-        try:
-            persamaan = [sum(c*v for c,v in zip(row, variables)) == val for row, val in zip(A_red, b_red)]
-            sol = solve(persamaan, variables, solution_dict=True)
+    if tidak_konsisten:
+        pretty_print(html('<span style="color:red"><b>Tidak ada solusi. Sistem tidak konsisten.</b></span>'))
+        return
 
-            if sol:
-                display(html('<h3><b>Solusi:</b></h3>'))
-                show(sol[0])
-            else:
-                display(html('<span style="color:red">Tidak ada solusi tunggal. Sistem mungkin tak tentu atau tidak konsisten.</span>'))
-        except:
-            display(html('<span style="color:red">Gagal menyelesaikan sistem, periksa format input atau struktur persamaan.</span>'))
-</script>
-</div>
+    rank_A = A_ech.rank()
+    total_var = nvars
+
+    if rank_A == total_var:
+        pretty_print(html('<h3><b>Solusi Tunggal (Substitusi Balik):</b></h3>'))
+        persamaan = [sum(c * v for c, v in zip(row, variables)) == val for row, val in zip(A_ech, b_ech)]
+        sol = solve(persamaan, variables, solution_dict=True)
+        if sol:
+            show(sol[0])
+            x_tunggal = [QQ(sol[0][v]) for v in variables]
+            tampilkan_verifikasi_ax(A, b, x_tunggal, is_symbolic=False)
+    elif rank_A < total_var:
+        n_bebas = total_var - rank_A
+        pretty_print(html(f'<h3><b>Sistem mempunyai tak hingga solusi dengan {n_bebas} variabel bebas:</b></h3>'))
+        sys_latex, vec_latex, params, ordered_exprs = substitusi_balik_parametrik(A_ech, b_ech, variables)
+        param_str = ", ".join(rf"\({latex(p)} \in \mathbb{{Q}}\)" for p in params)
+        pretty_print(html(rf"$$ \begin{{cases}} {sys_latex} \end{{cases}}, \quad {param_str} $$"))
+        pretty_print(html(r"<p><b>Bentuk vektor parametrik:</b></p>"))
+        pretty_print(html(rf"$$ {vec_latex}, \quad {param_str} $$"))
+        tampilkan_verifikasi_ax(A, b, ordered_exprs, is_symbolic=True)
+</script></div>
 </details>
 <hr>
-
 <h2>🎓 Eliminasi Gauss-Jordan</h2>
-<details>
-  <summary class="judul-kolaborasi">
-      ✨ <b>Program Interaktif Eliminasi Gauss-Jordan</b>
-    </summary>
-<p>
-Program interaktif ini dirancang untuk memvisualisasikan dan menyelesaikan sistem persamaan linear (SPL)
-menggunakan metode <b>Eliminasi Gauss-Jordan</b>. Metode ini adalah ekstensi dari Eliminasi Gauss, yang tidak hanya
-mengubah matriks menjadi bentuk eselon baris, tetapi terus mereduksinya hingga mencapai
-<b>bentuk eselon baris tereduksi</b>. Keunggulan utamanya adalah bahwa solusi SPL dapat langsung
-dibaca dari matriks yang direduksi. Program ini secara khusus menggunakan <b>pecahan (rasional)</b>
-untuk semua perhitungan, menjamin presisi absolut dan menghindari kesalahan pembulatan desimal.
-</p>
-
-<h3> Fungsi <code>tampilkan_matriks_perbesar(A, b)</code></h3>
-<p>
-Fungsi ini berfungsi sebagai alat visualisasi inti. Tujuannya adalah untuk menyajikan matriks diperbesar
-($[A|b]$) dalam format $\LaTeX$ yang rapi dan mudah dimengerti, memfasilitasi pelacakan langkah-langkah eliminasi.
-</p>
-<ul>
-<li> <b>Input:</b>
-    <ul>
-    <li> <code>A</code>: Matriks koefisien dari SPL.</li>
-    <li><code>b</code>: Vektor konstanta dari SPL.</li>
-   </ul>
-</li>
-<li> <b>Fungsi:</b> Fungsi ini menghitung dimensi matriks <code>A</code> (<code>nrows</code> dan <code>ncols</code>), kemudian
-    secara dinamis membangun <i>string</i> $\LaTeX$. Setiap baris matriks <code>A</code> digabungkan dengan elemen
-    terkait dari vektor <code>b</code>, dipisahkan oleh garis vertikal (<code>|</code>) seperti dalam notasi matriks
-    diperbesar standar. Hasil <i>string</i> $\LaTeX$ ini kemudian dirender sebagai <b>HTML</b> untuk tampilan yang jelas.
-</li>
-</ul>
-
-<h3>Fungsi Interaktif <code>SistemLinear_GaussJordan</code></h3>
-<p>
-Ini adalah komponen utama program yang menyediakan antarmuka pengguna dan mengelola seluruh proses Eliminasi Gauss-Jordan.
-</p>
-<ul>
-<li> <b>Input Interaktif:</b>
-    <ul>
-    <li> <code>M_A</code>: Kotak input untuk <b>Matriks A</b> (misalnya, <code>[[2,1,1],[2,3,1],[1,-1,2]]</code>).</li>
-    <li><code>M_b</code>: Kotak input untuk <b>Vektor b</b> (misalnya, <code>[2,5,3]</code>).</li>
-    <li><code>tampilkan_langkah</code>: Sebuah <i>checkbox</i> yang memungkinkan pengguna untuk menampilkan atau
-    menyembunyikan setiap langkah detail dari proses eliminasi.
-    </li>
-    </ul>
-</li>
-<li> <b>Validasi Input:</b>
-    <ol>
-    <li>Program mencoba mengonversi <i>string</i> input <code>M_A</code> dan <code>M_b</code> menjadi objek
-        <b>matriks</b> dan <b>vektor</b> yang sesuai. Penting untuk dicatat bahwa <b><code>QQ</code>
-        (bidang bilangan rasional)</b> digunakan sebagai domain untuk entri matriks/vektor. Ini memastikan bahwa
-        semua perhitungan dilakukan dengan pecahan, menjaga presisi dan menghindari masalah pembulatan yang
-        terkait dengan bilangan <i>floating-point</i>.
-    </li>
-    <li>Jika format input tidak valid, pesan kesalahan akan ditampilkan, dan eksekusi akan dihentikan.</li>
-    </ol>
-</li>
-<li> <b>Inisialisasi Sistem:</b>
-    <ol>
-    <li> <code>nvars</code>: Menentukan jumlah variabel dalam sistem, yang setara dengan jumlah kolom di matriks <code>A</code>.</li>
-    <li> <code>neqs</code>: Menentukan jumlah persamaan, yang setara dengan jumlah baris di matriks <code>A</code>.</li>
-    <li> <code>variables</code>: Membuat variabel simbolik (misalnya, $x_1, x_2, x_3, \dots$) berdasarkan <code>nvars</code>.</li>
-    </ol>
-</li>
-<li> <b>Tampilan Awal Sistem:</b>
-    <ol>
-    <li> Program menampilkan judul "Sistem Persamaan Linear:" diikuti oleh representasi setiap persamaan linear asli,
-        misalnya $2x_1 + x_2 + x_3 = 2$.</li>
-    <li>  Kemudian, judul "Matriks Diperbesar [A | b]:" ditampilkan, dan fungsi <code>tampilkan_matriks_perbesar</code>
-        digunakan untuk menunjukkan representasi matriks awal dari SPL.</li>
-    </ol>
-</li>
-<li> <b>Langkah-Langkah Eliminasi Gauss-Jordan (Opsional):</b>
-    Bagian ini adalah inti dari algoritma dan hanya dijalankan jika <code>tampilkan_langkah</code> dicentang.
-    Matriks diperbesar awal, <code>M_red</code>, dibuat dengan menggabungkan <code>A</code> dan <code>b</code>.
-    <ol>
-    <li> <b>Iterasi Utama (Pivot dan Eliminasi):</b>
-        <ul>
-        <li>Program mengulang dari <code>i = 0</code> hingga <code>min(neqs, nvars) - 1</code>. Variabel <code>i</code>
-            mewakili baris dan kolom pivot saat ini.
-        </li>
-        <li><b>Penanganan Pivot Nol:</b> Jika elemen diagonal <code>M_red[i,i]</code> (pivot) adalah nol, program mencari baris di
-        bawahnya (<code>k</code> dari <code>i+1</code> hingga <code>neqs-1</code>) yang memiliki elemen tak-nol di kolom yang sama. Jika ditemukan,
-        baris tersebut ditukar dengan baris <code>i</code> (<code>M_red.swap_rows(i, k)</code>). Pesan yang sesuai dan tampilan matriks
-        yang diperbarui disediakan.
-        </li>
-        <li><b>Normalisasi Pivot:</b> Jika pivot <code>M_red[i,i]</code> bukan 1 dan bukan 0, baris <code>i</code> dikalikan dengan
-        kebalikan dari pivot (<code>1/M_red[i,i]</code>) menggunakan <code>M_red.rescale_row(i, faktor)</code>. Tujuannya adalah
-        untuk membuat elemen pivot menjadi 1, yang merupakan langkah kunci dalam Eliminasi Gauss-Jordan.
-        Pesan dan tampilan matriks yang diperbarui disediakan.
-        </li>
-        <li><b>Eliminasi Atas dan Bawah:</b> Untuk setiap baris <code>j</code> (kecuali baris pivot <code>i</code> itu sendiri) yang
-        memiliki elemen tak-nol di kolom pivot <code>i</code>:
-            <ul>
-            <li> Faktor <code>f</code> dihitung sebagai negasi dari elemen <code>M_red[j,i]</code>.</li>
-            <li>Kelipatan baris pivot <code>i</code> ditambahkan ke baris <code>j</code>
-                (<code>M_red.add_multiple_of_row(j, i, f)</code>) untuk membuat elemen <code>M_red[j,i]</code> menjadi nol.
-                Ini adalah langkah yang membedakan Gauss-Jordan dari Eliminasi Gauss, karena Eliminasi
-                Gauss-Jordan menciptakan nol di atas <b>dan</b> di bawah pivot. Pesan dan tampilan matriks yang
-                diperbarui disediakan untuk setiap operasi ini.
-            </li>
-            </ul>
-        </li>
-        </ul>
-    </li>
-    <li> <b>Tampilan Matriks Eselon Baris Tereduksi:</b> Setelah semua langkah eliminasi selesai, matriks <code>M_red</code>
-        yang sekarang berada dalam bentuk eselon baris tereduksi ditampilkan.
-    </li>
-    </ol>
-</li>
-<li> <b>Analisis Solusi:</b>
-    Setelah matriks direduksi, program menganalisis sifat solusinya. Matriks <code>A_red</code> dan vektor
-    <code>b_red</code> diekstrak dari <code>M_red</code>.
-    <ol>
-    <li> <b>Pengecekan Inkonsistensi:</b>
-        <ul>
-        <li>Program memeriksa setiap baris di <code>A_red</code>. Jika ada baris yang semua elemennya nol
-        (<code>all(A_red[i,j] == 0 for j in range(nvars))</code>) tetapi elemen yang sesuai di <code>b_red</code> tidak
-        nol (<code>b_red[i] != 0</code>), ini menunjukkan sebuah <b>kontradiksi</b> (misalnya, $0 = 5$). Dalam kasus ini,
-        sistem dinyatakan <b>tidak konsisten</b> dan tidak memiliki solusi.
-       </li>
-       </ul>
-    </li>
-    <li> <b>Penentuan Tipe Solusi (Jika Konsisten):</b>
-        <ul>
-        <li><b>Rank Matriks:</b> <code>rank_A</code> dihitung dari <code>A_red</code>. Rank adalah jumlah baris tak-nol dalam
-        bentuk eselon baris tereduksi, yang juga merupakan jumlah variabel <b>dasar</b>.</li>
-        <li><b>Solusi Tunggal:</b> Jika rank matriks (<code>rank_A</code>) sama dengan jumlah variabel (<code>total_var</code>), berarti
-        tidak ada variabel bebas, dan sistem memiliki <b>solusi tunggal</b>.</li>
-        <li><b>Solusi Tak Hingga:</b> Jika rank matriks lebih kecil dari jumlah variabel (<code>rank_A < total_var</code>),
-        berarti ada variabel bebas (<code>total_var - rank_A</code>), dan sistem memiliki <b>tak hingga solusi</b>.</li>
-        <li><b>Kasus Lain:</b> Jika kondisi di atas tidak terpenuhi, program menyatakan bahwa sistem
-        "tidak dapat diselesaikan," meskipun skenario ini jarang terjadi jika logika inkonsistensi sudah ditangani.</li>
-        </ul>
-    </li>
-    <li> <b>Menampilkan Solusi:</b>
-        <ul>
-        <li>Sistem persamaan linear yang telah direduksi dibentuk kembali dari <code>A_red</code> dan <code>b_red</code>.</li>
-        <li>Fungsi <code>solve()</code> digunakan untuk menemukan solusi untuk <code>variables</code>.</li>
-        <li>Jika solusi ditemukan (<code>sol</code> tidak kosong), solusi pertama (<code>sol[0]</code>) akan ditampilkan.
-        Ini akan menunjukkan nilai eksplisit untuk variabel dalam kasus solusi tunggal, atau ekspresi
-        parametrik untuk variabel dalam kasus tak hingga solusi.</li>
-        <li>Jika <code>solve()</code> tidak mengembalikan solusi (misalnya, karena struktur persamaan yang
-        rumit yang tidak dapat dipecahkan secara langsung oleh <code>solve</code>), pesan "Solusi dalam bentuk
-        parametrik dapat ditulis tergantung variabel bebas." akan ditampilkan, mendorong pengguna
-        untuk menafsirkannya sendiri dari bentuk eselon baris tereduksi.</li>
-       </ul>
-    </li>
-    </ol>
-</li>
-</ul>
-
-<h3> Konsep Matematika Utama</h3>
-<ol>
-<li> <b>Sistem Persamaan Linear (SPL):</b> Kumpulan persamaan yang melibatkan variabel yang sama,
-yang tujuannya adalah menemukan nilai-nilai variabel yang memenuhi semua persamaan secara simultan.
-</li>
-<li> <b>Matriks Diperbesar ($[A|b]$):</b> Sebuah representasi ringkas dari SPL, di mana matriks
-koefisien ($A$) digabungkan dengan vektor konstanta ($b$).
-</li>
-<li> <b>Eliminasi Gauss-Jordan:</b> Sebuah algoritma sistematis untuk menyelesaikan SPL dengan mengubah
-matriks diperbesar menjadi <b>bentuk eselon baris tereduksi (RREF)</b> melalui serangkaian <b>operasi baris elementer</b>.
-</li>
-<li> <b>Operasi Baris Elementer:</b> Tiga jenis operasi yang dapat dilakukan pada baris matriks tanpa mengubah
-himpunan solusi SPL:
-    <ul>
-    <li><b>Penukaran Baris:</b> Menukar posisi dua baris ($R_i \leftrightarrow R_j$). Digunakan untuk mendapatkan
-    elemen pivot tak-nol.</li>
-    <li><b>Perkalian Baris dengan Skalar Tak-nol:</b> Mengalikan semua elemen dalam satu baris dengan
-    konstanta tak-nol ($kR_i \to R_i$). Digunakan untuk menormalkan pivot menjadi 1.</li>
-    <li><b>Penambahan Kelipatan Satu Baris ke Baris Lain:</b> Menambahkan kelipatan satu baris ke baris
-    lain ($R_j + kR_i \to R_j$). Digunakan untuk menciptakan nol di atas dan di bawah elemen pivot.</li>
-    </ul>
-</li>
-<li> <b>Bentuk Eselon Baris Tereduksi (RREF):</b> Matriks memenuhi kondisi berikut:
-    <ul>
-    <li>Semua baris yang seluruhnya nol berada di bagian bawah matriks.</li>
-    <li>Untuk setiap baris tak-nol, elemen tak-nol pertama (disebut <b>pivot</b> atau <b>leading 1</b>) adalah 1.</li>
-    <li>Setiap pivot berada di kolom di sebelah kanan pivot dari baris di atasnya.</li>
-    <li>Setiap kolom yang mengandung pivot memiliki nol di semua posisi lain (di atas dan di bawah pivot).</li>
-    </ul>
-</li>
-<li> <b>Bidang Bilangan Rasional ($\mathbb{Q}$):</b> Penggunaan $\mathbb{Q}$ (diwakili oleh <code>QQ</code> dalam program)
-sangat penting untuk menjaga <b>presisi absolut</b> selama semua perhitungan. Ini memastikan bahwa pecahan ditangani
-dengan tepat dan tidak ada kesalahan pembulatan yang terjadi, yang seringkali menjadi masalah saat menggunakan
-representasi <i>floating-point</i>.
-</li>
-<li><b>Rank Matriks:</b> Jumlah baris tak-nol dalam bentuk eselon baris tereduksi dari suatu matriks.
-Ini juga merupakan jumlah variabel dasar (variabel yang sesuai dengan kolom pivot).
-</li>
-<li> <b>Jenis Solusi SPL:</b>
-    <ul>
-    <li> <b>Sistem Konsisten:</b> Memiliki setidaknya satu solusi.
-        <ul>
-        <li><b>Solusi tunggal:</b> Jika rank matriks koefisien sama dengan jumlah variabel.</li>
-        <li><b>Solusi Tak Hingga:</b> Jika rank matriks koefisien kurang dari jumlah variabel
-        (mengindikasikan adanya variabel bebas).</li>
-        </ul>
-    </li>
-    <li><b>Sistem Tidak Konsisten:</b> Tidak memiliki solusi. Ini terjadi ketika Eliminasi Gauss-Jordan
-    menghasilkan baris dalam bentuk eselon baris tereduksi yang setara dengan pernyataan kontradiktif,
-    seperti $0 = k$ di mana $k \neq 0$.</li>
-    </ul>
-</li>
-</ol>
-<p>
-Program ini menyediakan lingkungan yang interaktif dan transparan untuk mempelajari dan menerapkan <b>Eliminasi
-Gauss-Jordan</b>, memungkinkan kita untuk secara visual mengikuti transformasi matriks dan memahami implikasi
-matematika dari setiap langkah dalam menemukan solusi <b>SPL</b>.
-</p>
-
-<div id="sikloida">
-<script type="text/x-sage">
+<details><summary class="judul-kolaborasi">✨ <b>Program Interaktif Eliminasi Gauss-Jordan</b></summary>
+<p>Program interaktif ini dirancang untuk memvisualisasikan dan menyelesaikan sistem persamaan linear (SPL) menggunakan metode <b>Eliminasi Gauss-Jordan</b>. Metode ini adalah ekstensi dari Eliminasi Gauss, yang tidak hanya mengubah matriks menjadi bentuk eselon baris, tetapi terus mereduksinya hingga mencapai <b>bentuk eselon baris tereduksi</b>. Keunggulan utamanya adalah bahwa solusi SPL dapat langsung dibaca dari matriks yang direduksi. Program ini secara khusus menggunakan <b>pecahan (rasional)</b> untuk semua perhitungan, menjamin presisi absolut dan menghindari kesalahan pembulatan desimal.</p>
+<h3>Konsep Matematika Utama</h3>
+<ol align=""justify><li><b>Sistem Persamaan Linear (SPL):</b> Kumpulan persamaan yang melibatkan variabel yang sama, yang tujuannya adalah menemukan nilai-nilai variabel yang memenuhi semua persamaan secara simultan.</li>
+<li><b>Matriks Diperbesar ($[A|b]$):</b> Sebuah representasi ringkas dari SPL, di mana matriks koefisien ($A$) digabungkan dengan vektor konstanta ($b$).</li>
+<li><b>Eliminasi Gauss-Jordan:</b> Sebuah algoritma sistematis untuk menyelesaikan SPL dengan mengubah matriks diperbesar menjadi <b>bentuk eselon baris tereduksi (RREF)</b> melalui serangkaian <b>operasi baris elementer</b>.</li>
+<li><b>Operasi Baris Elementer:</b> Penukaran Baris ($R_i \leftrightarrow R_j$), Perkalian Baris dengan Skalar Tak-nol ($kR_i \to R_i$), Penambahan Kelipatan Satu Baris ke Baris Lain ($R_j + kR_i \to R_j$).</li>
+<li><b>Bentuk Eselon Baris Tereduksi (RREF):</b> Semua baris yang seluruhnya nol berada di bagian bawah matriks; pivot adalah 1; setiap pivot berada di kolom di sebelah kanan pivot dari baris di atasnya; setiap kolom yang mengandung pivot memiliki nol di semua posisi lain.</li>
+<li><b>Bidang Bilangan Rasional ($\mathbb{Q}$):</b> Penggunaan $\mathbb{Q}$ (diwakili oleh <code>QQ</code> dalam program) sangat penting untuk menjaga <b>presisi absolut</b> selama semua perhitungan.</li>
+<li><b>Rank Matriks:</b> Jumlah baris tak-nol dalam bentuk eselon baris tereduksi dari suatu matriks.</li>
+<li><b>Jenis Solusi SPL:</b> Konsisten (solusi tunggal jika rank = jumlah variabel; tak hingga jika rank &lt; jumlah variabel) atau Tidak Konsisten (ada baris $0 = k$, $k \neq 0$).</li></ol>
+<p>Program ini menyediakan lingkungan yang interaktif dan transparan untuk mempelajari dan menerapkan <b>Eliminasi Gauss-Jordan</b>, memungkinkan kita untuk secara visual mengikuti transformasi matriks dan memahami implikasi matematika dari setiap langkah dalam menemukan solusi <b>SPL</b>.</p>
+<div id="sikloida"><script type="text/x-sage">
 def tampilkan_matriks_perbesar(A, b):
     nrows = A.nrows()
     ncols = A.ncols()
     if ncols == 0:
-        latex_str = r'$$ \left[ \begin{array}{c} '
-        latex_str += r' \\ '.join(str(b[i]) for i in range(nrows))
-        latex_str += r' \end{array} \right] $$'
-        display(html(latex_str))
+        baris_b = r' \\ '.join(latex(b[i]) for i in range(nrows))
+        latex_str = rf'$$ \left[ \begin{{array}}{{c}} {baris_b} \end{{array}} \right] $$'
+        pretty_print(html(latex_str))
         return
-    latex_str = r'$$ \left[ \begin{array}{%s|c} ' % ('r'*ncols)
-    for i in range(nrows):
-        baris_A = ' & '.join(f'{A[i,j]}' for j in range(ncols))
-        latex_str += f'{baris_A} & {b[i]} \\\\ '
-    latex_str += r'\end{array} \right] $$'
-    display(html(latex_str))
 
+    col_format = 'r' * ncols
+    rows_latex = []
+    for i in range(nrows):
+        baris_A = ' & '.join(latex(A[i, j]) for j in range(ncols))
+        rows_latex.append(f'{baris_A} & {latex(b[i])}')
+
+    body_latex = r' \\ '.join(rows_latex)
+    latex_str = rf'$$ \left[ \begin{{array}}{{{col_format}|c}} {body_latex} \end{{array}} \right] $$'
+    pretty_print(html(latex_str))
+
+def format_kolom_latex(entries):
+    isi = r' \\ '.join(latex(val) for val in entries)
+    return rf"\left[ \begin{{array}}{{r}} {isi} \end{{array}} \right]"
+
+# Algoritma Gauss-Jordan dengan pivot per kolom
+def gauss_jordan(A, b, tampilkan=False):
+    M = A.augment(b)
+    nrows = M.nrows()
+    nvars = A.ncols()
+    pivot_row = 0
+
+    for col in range(nvars):
+        sel = None
+        for r in range(pivot_row, nrows):
+            if M[r, col] != 0:
+                sel = r
+                break
+        if sel is None:
+            continue
+
+        if sel != pivot_row:
+            M.swap_rows(pivot_row, sel)
+            if tampilkan:
+                pretty_print(html(f"<p>Tukar baris {pivot_row + 1} dengan baris {sel + 1}:</p>"))
+                tampilkan_matriks_perbesar(M[:, :-1], M.column(-1))
+
+        if M[pivot_row, col] != 1:
+            f = 1 / M[pivot_row, col]
+            M.rescale_row(pivot_row, f)
+            if tampilkan:
+                pretty_print(html(rf"<p>Baris {pivot_row + 1} dikali \({latex(f)}\):</p>"))
+                tampilkan_matriks_perbesar(M[:, :-1], M.column(-1))
+
+        for r in range(nrows):
+            if r != pivot_row and M[r, col] != 0:
+                f = -M[r, col]
+                M.add_multiple_of_row(r, pivot_row, f)
+                if tampilkan:
+                    pretty_print(html(
+                        rf"<p>Baris {r + 1} + \(\left({latex(f)}\right)\) \(\times\) baris {pivot_row + 1}:</p>"
+                    ))
+                    tampilkan_matriks_perbesar(M[:, :-1], M.column(-1))
+
+        pivot_row += 1
+        if pivot_row >= nrows:
+            break
+
+    return M
+
+def bentuk_solusi_parametrik(A_red, b_red, variables):
+    nrows = A_red.nrows()
+    ncols = A_red.ncols()
+
+    pivot_cols = []
+    pivot_row_for_col = {}
+    r = 0
+    for c in range(ncols):
+        if r < nrows and A_red[r, c] == 1 and all(A_red[i, c] == 0 for i in range(nrows) if i != r):
+            pivot_cols.append(c)
+            pivot_row_for_col[c] = r
+            r += 1
+
+    free_cols = [c for c in range(ncols) if c not in pivot_cols]
+    params = tuple(
+        var(f't{k+1}', latex_name=f't_{{{k+1}}}')
+        for k in range(len(free_cols))
+    )
+    free_to_param = {col: params[idx] for idx, col in enumerate(free_cols)}
+
+    expr_map = {}
+    for c in free_cols:
+        expr_map[c] = free_to_param[c]
+
+    for c in pivot_cols:
+        row_idx = pivot_row_for_col[c]
+        rhs_expr = b_red[row_idx]
+        for fc in free_cols:
+            if A_red[row_idx, fc] != 0:
+                rhs_expr = rhs_expr - A_red[row_idx, fc] * free_to_param[fc]
+        expr_map[c] = rhs_expr
+
+    ordered_exprs = [expr_map[c] for c in range(ncols)]
+    lines_latex = [f"{latex(variables[c])} = {latex(ordered_exprs[c])}" for c in range(ncols)]
+    sys_latex = r" \\ ".join(lines_latex)
+
+    xp = [QQ(0)] * ncols
+    for c in pivot_cols:
+        xp[c] = b_red[pivot_row_for_col[c]]
+
+    vec_terms = [format_kolom_latex(xp)]
+    for idx, fc in enumerate(free_cols):
+        vk = [QQ(0)] * ncols
+        vk[fc] = QQ(1)
+        for c in pivot_cols:
+            vk[c] = -A_red[pivot_row_for_col[c], fc]
+        vec_terms.append(rf"{latex(params[idx])} \, {format_kolom_latex(vk)}")
+
+    lhs_vec = format_kolom_latex(variables)
+    rhs_vec = " + ".join(vec_terms)
+    vec_latex = rf"{lhs_vec} = {rhs_vec}"
+
+    return sys_latex, vec_latex, params, ordered_exprs
+
+def tampilkan_verifikasi_ax(A, b, x_entries, is_symbolic=False):
+    pretty_print(html(r"<h4><b>Verifikasi Substitusi ke \(A\mathbf{x} = \mathbf{b}\):</b></h4>"))
+    hasil_baris = []
+    cocok = True
+
+    for i in range(A.nrows()):
+        if is_symbolic:
+            suku = sum(SR(A[i, j]) * SR(x_entries[j]) for j in range(A.ncols()))
+            suku_sederhana = simplify_full(suku)
+            if bool(simplify_full(suku_sederhana - SR(b[i])) != 0):
+                cocok = False
+        else:
+            suku_sederhana = sum(QQ(A[i, j]) * QQ(x_entries[j]) for j in range(A.ncols()))
+            if suku_sederhana != QQ(b[i]):
+                cocok = False
+        hasil_baris.append(suku_sederhana)
+
+    lhs_latex = format_kolom_latex(hasil_baris)
+    rhs_latex = format_kolom_latex(b)
+    pretty_print(html(rf"$$ A\mathbf{{x}} = {lhs_latex}, \quad \mathbf{{b}} = {rhs_latex} $$"))
+
+    if cocok:
+        pretty_print(html(r'<span style="color:green;"><b>✔ Terverifikasi: \(A\mathbf{x} = \mathbf{b}\) terpenuhi.</b></span>'))
+    else:
+        pretty_print(html(r'<span style="color:red;"><b>✘ Peringatan: hasil substitusi tidak cocok dengan \(\mathbf{b}\).</b></span>'))
 
 @interact
-def SistemLinear_GaussJordan(M_A = input_box(default='[(2,1,1),(2,3,1),(1,-1,2)]', label='Matriks A', type=str),
-                             M_b = input_box(default='[2,5,3]', label='Vektor b', type=str),
-                             tampilkan_langkah = checkbox(False, label='Tampilkan Langkah Eliminasi Gauss-Jordan?')):
-
+def SistemLinear_GaussJordan(
+    M_A=input_box(default='[(2,1,1),(2,3,1),(1,-1,2)]', label='Matriks A', type=str),
+    M_b=input_box(default='[2,5,3]', label='Vektor b', type=str),
+    tampilkan_langkah=checkbox(False, label='Tampilkan Langkah Eliminasi Gauss-Jordan?')
+):
     try:
-        A = matrix(QQ, eval(M_A))
-        b = vector(QQ, eval(M_b))
-    except:
-        display(html('<span style="color:red">❌ Format input tidak valid. Contoh: [[1,2],[3,4]] dan [5,6]</span>'))
+        A = matrix(QQ, sage_eval(M_A))
+        b = vector(QQ, sage_eval(M_b))
+    except Exception:
+        pretty_print(html('<span style="color:red">❌ Format input tidak valid. Contoh: [[1,2],[3,4]] dan [5,6]</span>'))
         return
 
     nvars = A.ncols()
     neqs = A.nrows()
-    # PERBAIKAN #9: pastikan variables selalu tuple
-    variables = var(','.join(f'x{i+1}' for i in range(nvars)))
-    if nvars == 1:
-        variables = (variables,)
 
-    display(html('<h3><b>Sistem Persamaan Linear:</b></h3>'))
+    if nvars == 0 or neqs == 0:
+        pretty_print(html('<span style="color:red">❌ Matriks A dan vektor b tidak boleh kosong.</span>'))
+        return
+
+    if len(b) != neqs:
+        pretty_print(html('<span style="color:red">❌ Jumlah baris matriks A harus sama dengan panjang vektor b.</span>'))
+        return
+
+    variables = tuple(
+        var(f'x{i+1}', latex_name=f'x_{{{i+1}}}')
+        for i in range(nvars)
+    )
+
+    pretty_print(html('<h3><b>Sistem Persamaan Linear:</b></h3>'))
     for row, val in zip(A, b):
-        show(sum(c*v for c,v in zip(row, variables)) == val)
+        show(sum(c * v for c, v in zip(row, variables)) == val)
 
-    display(html('<h3><b>Matriks Diperbesar [A | b]:</b></h3>'))
+    pretty_print(html(r'<h3><b>Matriks Diperbesar \([A \mid b]\):</b></h3>'))
     tampilkan_matriks_perbesar(A, b)
 
-    M_red = A.augment(b)
+    M_red = gauss_jordan(A, b, tampilkan=tampilkan_langkah)
 
-    if tampilkan_langkah:
-        display(html('<h3><b>Langkah-Langkah Eliminasi Gauss-Jordan:</b></h3>'))
-
-        for i in range(min(neqs, nvars)):
-            if M_red[i,i] == 0:
-                for k in range(i+1, neqs):
-                    if M_red[k,i] != 0:
-                        M_red.swap_rows(i, k)
-                        display(html(f'Tukar baris {i+1} dengan baris {k+1}'))
-                        tampilkan_matriks_perbesar(M_red[:, :-1], M_red.column(-1))
-                        break
-
-            if M_red[i,i] != 1 and M_red[i,i] != 0:
-                faktor = 1/M_red[i,i]
-                M_red.rescale_row(i, faktor)
-                display(html(f'Baris {i+1} dikali {faktor}'))
-                tampilkan_matriks_perbesar(M_red[:, :-1], M_red.column(-1))
-
-            for j in range(neqs):
-                if j != i and M_red[j,i] != 0:
-                    f = -M_red[j,i]
-                    M_red.add_multiple_of_row(j, i, f)
-                    display(html(f'Baris {j+1} + ({f}) × baris {i+1}'))
-                    tampilkan_matriks_perbesar(M_red[:, :-1], M_red.column(-1))
-
-        display(html('<h3><b>Matriks Eselon Baris Tereduksi [A | b]:</b></h3>'))
-        tampilkan_matriks_perbesar(M_red[:, :-1], M_red.column(-1))
+    pretty_print(html(r'<h3><b>Matriks Eselon Baris Tereduksi \([A \mid b]\):</b></h3>'))
+    tampilkan_matriks_perbesar(M_red[:, :-1], M_red.column(-1))
 
     A_red = M_red[:, :-1]
     b_red = M_red.column(-1)
 
-    tidak_konsisten = False
-    for i in range(neqs):
-        if all(A_red[i,j] == 0 for j in range(nvars)) and b_red[i] != 0:
-            tidak_konsisten = True
-            break
+    tidak_konsisten = any(
+        all(A_red[i, j] == 0 for j in range(nvars)) and b_red[i] != 0
+        for i in range(neqs)
+    )
 
     if tidak_konsisten:
-        display(html('<span style="color:red"><b>Sistem tidak konsisten, tidak ada solusi.</b></span>'))
-    else:
-        rank_A = A_red.rank()
-        total_var = nvars
+        pretty_print(html('<span style="color:red"><b>Sistem tidak konsisten, tidak ada solusi.</b></span>'))
+        return
 
-        if rank_A == total_var:
-            display(html('<b>Sistem mempunyai solusi tunggal:</b>'))
-        elif rank_A < total_var:
-            display(html(f'<b>Sistem mempunyai tak hingga solusi dengan {total_var - rank_A} variabel bebas:</b>'))
-        else:
-            display(html('<b>Sistem tidak dapat diselesaikan.</b>'))
+    rank_A = A_red.rank()
+    total_var = nvars
 
-        persamaan = [sum(c*v for c,v in zip(row, variables)) == val for row, val in zip(A_red, b_red)]
+    if rank_A == total_var:
+        pretty_print(html('<b>Sistem mempunyai solusi tunggal:</b>'))
+        persamaan = [sum(c * v for c, v in zip(row, variables)) == val for row, val in zip(A_red, b_red)]
         sol = solve(persamaan, variables, solution_dict=True)
-
         if sol:
             show(sol[0])
-        else:
-            display(html('<b>Solusi dalam bentuk parametrik dapat ditulis tergantung variabel bebas.</b>'))
-</script>
+            x_tunggal = [QQ(sol[0][v]) for v in variables]
+            tampilkan_verifikasi_ax(A, b, x_tunggal, is_symbolic=False)
+    elif rank_A < total_var:
+        n_bebas = total_var - rank_A
+        pretty_print(html(f'<b>Sistem mempunyai tak hingga solusi dengan {n_bebas} variabel bebas:</b>'))
+        sys_latex, vec_latex, params, ordered_exprs = bentuk_solusi_parametrik(A_red, b_red, variables)
+        param_str = ", ".join(rf"\({latex(p)} \in \mathbb{{Q}}\)" for p in params)
+        pretty_print(html(rf"$$ \begin{{cases}} {sys_latex} \end{{cases}}, \quad {param_str} $$"))
+        pretty_print(html(r"<p><b>Bentuk vektor parametrik:</b></p>"))
+        pretty_print(html(rf"$$ {vec_latex}, \quad {param_str} $$"))
+        tampilkan_verifikasi_ax(A, b, ordered_exprs, is_symbolic=True)
+</script></div>
+</details>
+</section></details></section>
 </div>
 <hr>
-<p>
-Misalkan diberikan semua himpunan fungsi yaitu
-</p>
-$$
-V=\{f:\mathbb{R}\rightarrow\mathbb{R}\}
-$$
-<p>
-dan \(D\subset V\), dengan
-</p>
-<!-- PERBAIKAN: file terpotong di sini, jadi saya hentikan dengan tag penutup seadanya -->
-$$
-D=\left\{f\in V\;\middle|\;\dfrac{d^2f}{dx^2} + f = 0\right\}
-$$
 
-<!-- PERBAIKAN: script JS untuk fungsi tombol add* yang hilang dari file asli -->
+<div class="container" id="catatan">
+<h2><b>7. Catatan: Implementasi</b></h2><hr>
+<table><thead><tr><th>Fitur</th><th>Status</th><th>Keterangan</th></tr></thead><tbody>
+<tr><td>Tambah blok LaTeX / MathLive / SageMath</td><td>✅ Berfungsi</td><td>Tombol di menu.</td></tr>
+<tr><td>Edit, hapus blok</td><td>✅ Berfungsi</td><td>Tombol per blok.</td></tr>
+<tr><td>Simpan / impor sesi (JSON)</td><td>✅ Berfungsi</td><td>Unduh dan muat berkas.</td></tr>
+<tr><td>Penyimpanan otomatis (localStorage)</td><td>✅ Berfungsi</td><td>Perubahan blok &amp; lembar kerja.</td></tr>
+<tr><td>Pratinjau LaTeX (MathJax)</td><td>✅ Berfungsi</td><td>Tombol "Pratinjau".</td></tr>
+<tr><td>MathLive WYSIWYG</td><td>✅ Berfungsi</td><td>Editor ekspresi visual.</td></tr>
+<tr><td>Komputasi SageMath</td><td>✅ Berfungsi</td><td>Bergantung pada server SageMath Cell.</td></tr>
+</tbody></table>
+<p class="note" style="font-size:15px;">Jika server SageMath Cell tidak dapat diakses, blok SageMath tidak akan berjalan. Itu keterbatasan layanan pihak ketiga, bukan fitur halaman ini.</p>
+</div>
+<hr>
+
 <script>
-function addTextBlock(btn) {
-    alert("Fitur addTextBlock belum diimplementasikan lengkap. Tambahkan blok LaTeX di sini.");
-}
-function addMathliveBlock(btn) {
-    alert("Fitur addMathliveBlock belum diimplementasikan lengkap. Tambahkan blok MathLive di sini.");
-}
-function addSageCell(btn) {
-    alert("Fitur addSageCell belum diimplementasikan lengkap. Tambahkan blok SageMath di sini.");
-}
+const App = (function () {
+    const STORAGE_BLOCKS = 'labmath_blocks_v1'; const STORAGE_WS = 'labmath_worksheet_v1';
+    let blocks = []; let uid = 0;
+    function nextUid() { uid += 1; return 'b' + Date.now() + '_' + uid; }
+    function load() { try { const raw = localStorage.getItem(STORAGE_BLOCKS); blocks = raw ? JSON.parse(raw) : []; if (!Array.isArray(blocks)) blocks = []; } catch (e) { blocks = []; } }
+    function persist() { try { localStorage.setItem(STORAGE_BLOCKS, JSON.stringify(blocks)); } catch (e) {} }
+    function loadWorksheet() { try { const raw = localStorage.getItem(STORAGE_WS); if (!raw) return; const ws = JSON.parse(raw); ['goal','guess','observe','reflect'].forEach(function(k){ const el=document.getElementById('ws-'+k); if(el && ws[k]!=null) el.value=ws[k]; }); } catch(e){} }
+    function persistWorksheet() { const ws={}; ['goal','guess','observe','reflect'].forEach(function(k){ const el=document.getElementById('ws-'+k); if(el) ws[k]=el.value; }); try{ localStorage.setItem(STORAGE_WS, JSON.stringify(ws)); }catch(e){} }
+    function bindWorksheet() { ['goal','guess','observe','reflect'].forEach(function(k){ const el=document.getElementById('ws-'+k); if(el) el.addEventListener('input', persistWorksheet); }); }
+    function render() {
+        let ws = document.getElementById('dynamicWorkspace');
+        if (!ws) { ws=document.createElement('div'); ws.id='dynamicWorkspace'; ws.className='container'; ws.style.marginTop='20px'; const target=document.querySelector('.container:last-of-type'); if(target && target.parentNode){ target.parentNode.insertBefore(ws,target); } else { document.body.appendChild(ws); } }
+        ws.innerHTML='';
+        if (blocks.length===0) { ws.innerHTML='<p class="note">Belum ada blok. Tambahkan blok baru dengan tombol di atas.</p>'; return; }
+        blocks.forEach(function(b, idx){
+            const el=document.createElement('div'); el.className='block'; el.dataset.id=b.id;
+            const header=document.createElement('div'); header.className='block-header';
+            const title=document.createElement('span'); title.textContent=(b.type==='latex'?'Teks LaTeX':b.type==='mathlive'?'MathLive':'SageMath')+' #'+(idx+1); header.appendChild(title);
+            const controls=document.createElement('div'); controls.innerHTML='<button class="btn btn-small" data-act="up" title="Naik">▲</button> <button class="btn btn-small" data-act="down" title="Turun">▼</button> <button class="btn btn-small btn-delete" data-act="del" title="Hapus">🗑</button>'; header.appendChild(controls); el.appendChild(header);
+            if(b.type==='latex'){
+                const ta=document.createElement('textarea'); ta.value=b.content||''; ta.addEventListener('input',function(){ b.content=ta.value; persist(); }); el.appendChild(ta);
+                const btnRow=document.createElement('div'); const prevBtn=document.createElement('button'); prevBtn.className='btn btn-small'; prevBtn.textContent='👁 Pratinjau'; const prevBox=document.createElement('div'); prevBox.className='preview'; prevBox.style.display='none';
+                prevBtn.addEventListener('click',function(){ if(prevBox.style.display==='none'){ prevBox.innerHTML=ta.value; if(window.MathJax && MathJax.typesetPromise){ MathJax.typesetPromise([prevBox]).catch(function(){}); } prevBox.style.display='block'; prevBtn.textContent='✏ Sembunyikan'; } else { prevBox.style.display='none'; prevBtn.textContent='👁 Pratinjau'; } });
+                btnRow.appendChild(prevBtn); el.appendChild(btnRow); el.appendChild(prevBox);
+            } else if(b.type==='mathlive'){
+                const mf=document.createElement('math-field'); mf.textContent=b.content||''; mf.addEventListener('input',function(){ b.content=mf.value; persist(); }); el.appendChild(mf);
+            } else if(b.type==='sage'){
+                const ta=document.createElement('textarea'); ta.value=b.content||''; ta.addEventListener('input',function(){ b.content=ta.value; persist(); }); el.appendChild(ta);
+                const btnRow=document.createElement('div'); const runBtn=document.createElement('button'); runBtn.className='btn btn-small'; runBtn.textContent='🔁 Siapkan Blok SageMath';
+                const docLink=document.createElement('a'); docLink.href='https://doc.sagemath.org/html/en/reference/'; docLink.target='_blank'; docLink.className='docs-link'; docLink.textContent='📚 Dokumentasi SageMath';
+                const addLatexBtn=document.createElement('button'); addLatexBtn.className='btn btn-small'; addLatexBtn.textContent='➕ Blok Kode LaTeX Baru'; addLatexBtn.addEventListener('click',function(){ App.addBlock('latex'); });
+                const host=document.createElement('div'); host.id='sageHost_'+b.id; host.style.marginTop='8px';
+                runBtn.addEventListener('click',function(){ host.innerHTML=''; const cell=document.createElement('div'); cell.className='sage'; const script=document.createElement('script'); script.type='text/x-sage'; script.textContent=ta.value||'# tulis kode SageMath di sini\nprint(2+2)'; cell.appendChild(script); host.appendChild(cell); if(typeof sagecell!=='undefined'){ sagecell.makeSagecell({inputLocation:'#'+host.id+' .sage', template:sagecell.templates.minimal, evalButtonText:'🔁 Jalankan'}); } else { host.innerHTML='<p class="note">SageMath Cell belum termuat.</p>'; } });
+                btnRow.appendChild(runBtn); btnRow.appendChild(docLink); btnRow.appendChild(addLatexBtn); el.appendChild(btnRow); el.appendChild(host);
+            }
+            controls.addEventListener('click',function(ev){ const act=ev.target.getAttribute('data-act'); if(!act) return; if(act==='up' && idx>0){ const tmp=blocks[idx-1]; blocks[idx-1]=blocks[idx]; blocks[idx]=tmp; persist(); render(); } else if(act==='down' && idx<blocks.length-1){ const tmp=blocks[idx+1]; blocks[idx+1]=blocks[idx]; blocks[idx]=tmp; persist(); render(); } else if(act==='del'){ if(confirm('Hapus blok ini?')){ blocks.splice(idx,1); persist(); render(); } } });
+            ws.appendChild(el);
+        });
+    }
+    function addBlock(type){ const base={id:nextUid(), type:type}; if(type==='latex') base.content='Tulis di sini. Contoh: $\\mathbf{A} = \\begin{pmatrix} 1 & 2 \\\\ 3 & 4 \\end{pmatrix}$'; else if(type==='mathlive') base.content=''; else if(type==='sage') base.content='# Contoh\nA = Matrix([[1,2],[3,4]])\nprint(A.det())'; blocks.push(base); persist(); render(); const ws=document.getElementById('dynamicWorkspace'); if(ws) ws.scrollIntoView({behavior:'smooth', block:'start'}); }
+    function saveAll(){ const data={version:1, savedAt:new Date().toISOString(), blocks:blocks, worksheet:(function(){ const ws={}; ['goal','guess','observe','reflect'].forEach(function(k){ const el=document.getElementById('ws-'+k); if(el) ws[k]=el.value; }); return ws; })()}; const blob=new Blob([JSON.stringify(data,null,2)],{type:'application/json'}); const url=URL.createObjectURL(blob); const a=document.createElement('a'); a.href=url; a.download='labmath-session.json'; document.body.appendChild(a); a.click(); setTimeout(function(){ URL.revokeObjectURL(url); a.remove(); },0); }
+    function importFileFromInput(input){ const file=input.files && input.files[0]; if(!file) return; const reader=new FileReader(); reader.onload=function(){ try{ const data=JSON.parse(reader.result); if(Array.isArray(data.blocks)){ blocks=data.blocks.map(function(b){ return {id:b.id||nextUid(), type:b.type||'latex', content:b.content||''}; }); } if(data.worksheet){ ['goal','guess','observe','reflect'].forEach(function(k){ const el=document.getElementById('ws-'+k); if(el && data.worksheet[k]!=null) el.value=data.worksheet[k]; }); persistWorksheet(); } persist(); render(); alert('Sesi berhasil dimuat.'); }catch(e){ alert('Berkas tidak valid: '+e.message); } finally{ input.value=''; } }; reader.readAsText(file); }
+    function clearAllData(){ if(!confirm('Hapus semua data lokal (blok & lembar kerja)?')) return; blocks=[]; persist(); try{ localStorage.removeItem(STORAGE_WS); }catch(e){} ['goal','guess','observe','reflect'].forEach(function(k){ const el=document.getElementById('ws-'+k); if(el) el.value=''; }); render(); }
+    document.addEventListener('DOMContentLoaded', function(){ load(); bindWorksheet(); loadWorksheet(); render(); document.querySelectorAll('.save-all-btn').forEach(function(btn){ btn.addEventListener('click', saveAll); }); document.querySelectorAll('.import-btn').forEach(function(btn){ btn.addEventListener('click',function(){ const targetId=btn.getAttribute('data-target'); const input=document.getElementById(targetId); if(input) input.click(); }); }); document.querySelectorAll('input[type=file][id^=importFile]').forEach(function(input){ input.addEventListener('change',function(){ importFileFromInput(input); }); }); document.querySelectorAll('.horizontal-menu .btn').forEach(function(btn){ if(btn.textContent.indexOf('Bersihkan Data')!==-1){ btn.removeAttribute('onclick'); btn.addEventListener('click', clearAllData); } }); });
+    return { addBlock:addBlock, saveAll:saveAll, importFileFromInput:importFileFromInput, clearAllData:clearAllData };
+})();
+function addTextBlock(btn){ App.addBlock('latex'); }
+function addMathliveBlock(btn){ App.addBlock('mathlive'); }
+function addSageCell(btn){ App.addBlock('sage'); }
 </script>
-
 </body>
 </html>
